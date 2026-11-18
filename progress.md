@@ -1,6 +1,19 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-11-18 - AG-TECH lane: verification fixes for scoreCase and useLoad, and cross-family verification of H15-TECH
+- Done:
+  - Fixed H14-VERIFY findings on `b4daa2d`: Pinned `scoreCase` time guard (`src/game/game.ts:35`) with unit tests in `src/game/game.test.ts` for zero and negative `targetSeconds`, verifying plant removing `Math.max(1, a.targetSeconds || 1)` is caught (2 failures when planted, clean pass when restored).
+  - Fixed H14-VERIFY findings on `ee68be5`: Refactored `useLoad` in `src/ui/pages.tsx` to call exported pure functions `errorMessage` and `loadState`; updated `src/ui/pages.test.ts` to import and assert against real code, verifying plant replacing error extraction with `String(e)` is caught (2 failures when planted, clean pass when restored).
+  - Cross-family verification of Claude Haiku Round 15 lane (H15-TECH):
+    - `3139f1c`: iPhone 12 source ids and citations verified (64/64 tests pass, build clean; plant in iphone-12.json caught by engine.test.ts; PASS).
+    - `bb1f4b0` & `96a2a76`: Dell XPS 13 laptop device data, 3 repair cases, and test suite verified (70/70 tests pass, build clean; plants in dell-xps-13-9310.json caught by dell-xps13.test.ts and engine.test.ts; PASS).
+    - `3d91a9d` & `3663adc`: Cross-device compatibility helper `compat.ts` and PartsPanel `fitNote` verified (68/68 tests pass, build clean; plant in partFitsDevice caught by compat.test.ts; PASS).
+    - `4c4ff8d`: All-device content test `content-all.test.ts` and S23 Ultra source ids/citations verified (85/85 tests pass, build clean; plant in galaxy-s23-ultra.json caught by content-all.test.ts and engine.test.ts; PASS).
+- Tested: `npm test` (134/134 passed on AG-TECH/pages-tests-error-safety; all scratch worktrees tested with vitest and vite build clean), `npm run build` clean.
+- Blocked: T-001, T-002, T-009, T-011, T-012, T-013.
+- Next: Await gate integration/merges or next scheduled cycle.
+
 ## 2026-11-17 - AG-TECH lane: touch targets expansion, scoreCase zero-target guards, and UI pages test suite
 - Done:
   - Accessibility: Enforced 44px minimum tap targets on `.part` component buttons and `.seg a` mode tabs under `@media (pointer: coarse)` and `(max-width: 600px)` per WCAG 2.5.5 / 2.5.8; updated `src/ui/touch-targets.test.ts` (5 tests pass).
