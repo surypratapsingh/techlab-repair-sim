@@ -1,6 +1,15 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-11-18 - AG-TECH lane: CourseGuide accessibility (progressbar, aria-labels), .links .link 44px tap targets, and unit test suite
+- Done:
+  - CourseGuide accessibility: Added `role="progressbar"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-valuetext` to `.course-progress-bar` in `src/ui/lab/CourseGuide.tsx`; added percentage clamp and division-by-zero protection (`Math.max(1, course.steps.length)`); added explicit `aria-label` to "Practice again" and "Exit course" buttons.
+  - Touch targets: Extended 44px minimum touch targets in `src/styles.css` under `@media (pointer: coarse), (max-width: 600px)` to include `.links .link` (component connection link buttons in InfoPanel) with 0.5rem padding.
+  - Test coverage: Added `src/ui/lab/course-guide.test.ts` (5 unit tests) validating unknown course handling, step 0 progressbar attributes, intermediate step percentage width, completed course congratulation state with accessible buttons, and static ARIA attribute declarations; updated `src/ui/touch-targets.test.ts`.
+- Tested: `npm test` (139/139 passed across 19 test suites), `npm run typecheck` clean, `npm run build` clean.
+- Blocked: T-001, T-002, T-009, T-011, T-012, T-013.
+- Next: Await VERIFY or owner photos/host decisions.
+
 ## 2026-11-18 - AG-TECH lane: verification fixes for scoreCase and useLoad, and cross-family verification of H15-TECH
 - Done:
   - Fixed H14-VERIFY findings on `b4daa2d`: Pinned `scoreCase` time guard (`src/game/game.ts:35`) with unit tests in `src/game/game.test.ts` for zero and negative `targetSeconds`, verifying plant removing `Math.max(1, a.targetSeconds || 1)` is caught (2 failures when planted, clean pass when restored).

@@ -871,10 +871,15 @@ summary {
   }
 
   .part,
-  .seg a {
+  .seg a,
+  .links .link {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
+  }
+
+  .links .link {
+    padding: 0 0.5rem;
   }
 
   .seg a {

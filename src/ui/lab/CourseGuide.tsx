@@ -41,10 +41,10 @@ export function CourseGuide({ courseId }: { courseId: string }) {
             cell with zero safety violations.
           </p>
           <div className="row">
-            <button className="btn" type="button" onClick={() => resetCourse(course.id)}>
+            <button className="btn" type="button" aria-label="Practice this course again" onClick={() => resetCourse(course.id)}>
               Practice again
             </button>
-            <a className="btn primary" href={`#/lab/${device?.id ?? 'galaxy-s23-ultra'}/explore`}>
+            <a className="btn primary" aria-label="Exit course and return to explore mode" href={`#/lab/${device?.id ?? 'galaxy-s23-ultra'}/explore`}>
               Exit course
             </a>
           </div>
@@ -56,10 +56,19 @@ export function CourseGuide({ courseId }: { courseId: string }) {
           <div className="course-explanation">
             <small>{currentStep.explanation}</small>
           </div>
-          <div className="course-progress-bar">
+          <div
+            className="course-progress-bar"
+            role="progressbar"
+            aria-valuenow={completedSteps}
+            aria-valuemin={0}
+            aria-valuemax={course.steps.length}
+            aria-valuetext={`Step ${completedSteps} of ${course.steps.length}`}
+          >
             <div
               className="course-progress-fill"
-              style={{ width: `${(completedSteps / course.steps.length) * 100}%` }}
+              style={{
+                width: `${Math.min(100, Math.max(0, (completedSteps / Math.max(1, course.steps.length)) * 100))}%`,
+              }}
             />
           </div>
         </div>
