@@ -6,9 +6,9 @@ import { useLab } from '../../store/lab'
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 function useCase() {
-  const d = useLab((s) => s.device)!
+  const d = useLab((s) => s.device)
   const caseId = useLab((s) => s.caseId)
-  return { d, k: d.cases.find((c) => c.id === caseId) }
+  return { d, k: d?.cases.find((c) => c.id === caseId) }
 }
 
 export function CasePanel() {
@@ -45,7 +45,7 @@ export function CasePanel() {
         {mmss(elapsed)} <small>/ target {mmss(k.targetSeconds)}</small>
       </p>
       {repair.flagged.length > 0 && (
-        <p className="muted">Marked faulty: {repair.flagged.map((f) => getComponent(d, f)?.name).join(', ')}</p>
+        <p className="muted">Marked faulty: {repair.flagged.map((f) => (d ? getComponent(d, f)?.name ?? f : f)).join(', ')}</p>
       )}
     </div>
   )
@@ -109,7 +109,7 @@ export function CaseResult() {
           <tbody>
             {rows.map(([label, n]) => (
               <tr key={label}>
-                <th>{label}</th>
+                <th scope="row">{label}</th>
                 <td>{n}</td>
               </tr>
             ))}

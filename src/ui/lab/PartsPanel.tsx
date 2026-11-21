@@ -4,14 +4,15 @@ import { useLab } from '../../store/lab'
 import { useProgress } from '../../store/progress'
 
 export function PartsPanel() {
-  const d = useLab((s) => s.device)!
-  const state = useLab((s) => s.state)!
+  const d = useLab((s) => s.device)
+  const state = useLab((s) => s.state)
   const mode = useLab((s) => s.mode)
   const selected = useLab((s) => s.selected)
   const select = useLab((s) => s.select)
   const power = useLab((s) => s.power)
-  const setup = useLab((s) => d.cases.find((k) => k.id === s.caseId)?.setup) ?? {}
-  const found = useProgress((s) => s.discovered[d.id]) ?? []
+  const setup = useLab((s) => (s.caseId && d ? d.cases.find((k) => k.id === s.caseId)?.setup : undefined)) ?? {}
+  const found = useProgress((s) => (d ? s.discovered[d.id] : undefined)) ?? []
+  if (!d || !state) return null
   const battery = powerSource(d)
   const outerFirst = [...d.components].sort((a, b) => b.layer - a.layer)
 

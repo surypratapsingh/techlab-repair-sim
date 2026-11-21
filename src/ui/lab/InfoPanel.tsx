@@ -3,17 +3,17 @@ import { blockers, canRemove, componentFasteners, getComponent, getPart, isCompa
 import { useLab } from '../../store/lab'
 
 export function InfoPanel() {
-  const d = useLab((s) => s.device)!
-  const state = useLab((s) => s.state)!
+  const d = useLab((s) => s.device)
+  const state = useLab((s) => s.state)
   const mode = useLab((s) => s.mode)
   const id = useLab((s) => s.selected)
   const repair = useLab((s) => s.repair)
   const { select, remove, install, power, flag } = useLab.getState()
-  const c = id ? getComponent(d, id) : undefined
+  const c = d && id ? getComponent(d, id) : undefined
 
-  if (!c)
+  if (!d || !state || !c)
     return (
-      <div className="panel hint">
+      <div className="panel hint" role="region" aria-label="Component inspection hint">
         <h3>Inspect</h3>
         <p>Click a part on the device, or pick one from the list. Drag to rotate, scroll to zoom, right-drag to pan.</p>
         <p className="muted">Real repairs start by opening the back cover, then disconnecting the battery before touching anything else.</p>
@@ -121,7 +121,7 @@ export function InfoPanel() {
           <tbody>
             {Object.entries(c.specs).map(([k, v]) => (
               <tr key={k}>
-                <th>{k}</th>
+                <th scope="row">{k}</th>
                 <td>{v}</td>
               </tr>
             ))}
@@ -138,7 +138,7 @@ export function InfoPanel() {
           Connected to:{' '}
           {c.connectsTo.map((x) => (
             <button key={x} className="link" onClick={() => select(x)}>
-              {getComponent(d, x)?.name}
+              {getComponent(d, x)?.name ?? x}
             </button>
           ))}
         </p>

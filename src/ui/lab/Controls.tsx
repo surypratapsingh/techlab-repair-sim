@@ -62,10 +62,11 @@ export function Toolbar() {
 }
 
 export function Bench() {
-  const d = useLab((s) => s.device)!
-  const state = useLab((s) => s.state)!
+  const d = useLab((s) => s.device)
+  const state = useLab((s) => s.state)
   const mode = useLab((s) => s.mode)
   const select = useLab((s) => s.select)
+  if (!d || !state) return null
   return (
     <div className="panel" role="region" aria-label="Workbench">
       <h3>
@@ -74,7 +75,8 @@ export function Bench() {
       {!state.bench.length && <p className="muted">Removed parts land here.</p>}
       <ul className="chips" aria-label="Workbench parts list">
         {state.bench.map((id) => {
-          const p = getPart(d, id)!
+          const p = getPart(d, id)
+          if (!p) return null
           const slot = slotsFor(d, state, id)[0]
           const odd = mode !== 'repair' && (!isCompatible(d, id) || p.damaged)
           return (
