@@ -890,5 +890,19 @@ summary {
   .part {
     padding: 0.5rem 0.75rem;
   }
+
+  .topbar .level,
+  .topbar .logo,
+  summary,
+  .info .link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  summary {
+    cursor: pointer;
+    padding: 0.4rem 0;
+  }
 }
 

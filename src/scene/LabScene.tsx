@@ -102,7 +102,9 @@ export function ComponentVisual({ c, tint }: { c: Component; tint?: string }) {
 
   return (
     <>
-      <ComponentVisual c={c} tint={tint} />
+      {c.shapes.map((s, i) => (
+        <ShapeMesh key={i} s={s} color={i === 0 && tint ? tint : s.color} screen={s.screen} />
+      ))}
     </>
   )
 }

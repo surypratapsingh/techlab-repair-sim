@@ -3,8 +3,11 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import React from 'react'
+import { renderToString } from 'react-dom/server'
 import type { Component } from '../engine/types'
 import { loadGltf, resolveGltfUrl, resolveVisualMode } from './gltf'
+import { ComponentVisual } from './LabScene'
 
 // Provide minimal ProgressEvent for Node environment testing if needed
 if (typeof globalThis.ProgressEvent === 'undefined') {
@@ -148,6 +151,14 @@ describe('glTF option and procedural fallback', () => {
       } as unknown as GLTFLoader
 
       await expect(loadGltf('models/missing.gltf', mockLoader)).rejects.toThrow('Network timeout')
+    })
+  })
+
+  describe('ComponentVisual procedural fallback (LabScene.tsx)', () => {
+    it('renders procedural shapes without infinite recursion when gltf is undefined', () => {
+      const html = renderToString(React.createElement(ComponentVisual, { c: dummyComponent, tint: '#00ff00' }))
+      expect(html).toContain('group')
+      expect(html).toContain('mesh')
     })
   })
 })

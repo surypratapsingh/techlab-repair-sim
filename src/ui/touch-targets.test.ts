@@ -45,4 +45,17 @@ describe('touch targets accessibility (WCAG 2.5.5 / 2.5.8)', () => {
     expect(coarseBlock).toMatch(/\.part,\s*\.seg a,\s*\.links \.link\s*\{[^}]*min-height:\s*44px/)
     expect(coarseBlock).toContain('padding: 0.5rem 0.75rem')
   })
+
+  it('enforces 44px min-height on topbar level, logo, summary, and info links on touch devices', () => {
+    const coarseBlockMatch = css.match(/@media[^{]*\(\s*pointer\s*:\s*coarse\s*\)[^{]*\{([\s\S]*?)\n\}/)
+    expect(coarseBlockMatch).not.toBeNull()
+    const coarseBlock = coarseBlockMatch![1]
+
+    expect(coarseBlock).toContain('.topbar .level')
+    expect(coarseBlock).toContain('.topbar .logo')
+    expect(coarseBlock).toContain('summary')
+    expect(coarseBlock).toContain('.info .link')
+    expect(coarseBlock).toMatch(/\.topbar \.level,\s*\.topbar \.logo,\s*summary,\s*\.info \.link\s*\{[^}]*min-height:\s*44px/)
+    expect(coarseBlock).toContain('padding: 0.4rem 0')
+  })
 })

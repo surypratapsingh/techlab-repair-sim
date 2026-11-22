@@ -126,7 +126,9 @@ export default function RenderView({ deviceId }: { deviceId: string }) {
     if (!ready) return
     window.techlabMatch = { ready: true, run: (req) => new Promise((done, fail) => setJob({ req, done, fail })) }
     // Show the published device straight away so a person can look at #/render/<device> too.
-    const q = new URLSearchParams(location.hash.split('?')[1])
+    const q = typeof location !== 'undefined' && location.hash.includes('?')
+      ? new URLSearchParams(location.hash.split('?')[1])
+      : new URLSearchParams()
     loadDevice(deviceId).then((device) =>
       setJob((j) => j ?? { req: { device, part: q.get('part') ?? undefined, view: q.get('view') ?? 'back' }, done: () => {}, fail: console.error }),
     )
