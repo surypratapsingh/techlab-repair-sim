@@ -1,6 +1,16 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-11-22 - AG-TECH lane: RenderView test suite, LabScene glTF integration & scene tests, App routing & SSR tests, keyboard repair safety, and connection link accessibility
+- Done:
+  - RenderView dev match tool testing: Added `src/match/RenderView.test.tsx` (7 unit tests) verifying all 6 canonical orthographic camera view angles (`back`, `front`, `left`, `right`, `top`, `bottom`), camera direction and up unit vector normalization, strict orthogonality, device axis conventions, container sizing, and `window.techlabMatch` lifecycle contract.
+  - LabScene glTF integration & scene calculations: Wired `<ComponentVisual c={c} tint={tint} />` into `Slot` in `src/scene/LabScene.tsx` so glTF component models are honored with procedural fallback; exported and tested `slotPos` (handling missing slots, standard +6Z elevation, and layer * EXPLODE_MM exploded offset), exported `SCENE_VIEWS` camera presets (`reset`, `front`, `angle`), and tested `Lights` rig in `src/scene/LabScene.test.tsx` (9 unit tests).
+  - App routing and SSR hydration resilience: Provided `getServerSnapshot` to `useSyncExternalStore` in `useHash` (`src/ui/App.tsx`), eliminating React server-rendering missing snapshot error; authored comprehensive `src/ui/App.test.tsx` (9 unit tests) covering `go` navigation helper, `SoundToggle`, `TopBar` nav landmarks, `UnlockToast`, and hash routing (`#/`, `#/devices`, `#/repair`, `#/progress`).
+  - Repair state safety & accessibility: Guarded keyboard shortcut 't' / 'T' in `src/ui/lab/keyboard.ts` to block diagnostic runs when `repair.done` is truthy, matching Controls button state; added accessible `aria-label="Inspect connected component <name>"` to connection link buttons in `src/ui/lab/InfoPanel.tsx`; updated `keyboard.test.ts` and `panels.test.ts`.
+- Tested: `npm test` (207/207 passed across 24 test suites), `npm run typecheck` clean, `npm run build` clean.
+- Blocked: T-001, T-002, T-009, T-011, T-012, T-013.
+- Next: Await VERIFY or owner photos/host decisions.
+
 ## 2026-11-18 - AG-TECH lane: CourseGuide accessibility (progressbar, aria-labels), .links .link 44px tap targets, and unit test suite
 - Done:
   - CourseGuide accessibility: Added `role="progressbar"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-valuetext` to `.course-progress-bar` in `src/ui/lab/CourseGuide.tsx`; added percentage clamp and division-by-zero protection (`Math.max(1, course.steps.length)`); added explicit `aria-label` to "Practice again" and "Exit course" buttons.

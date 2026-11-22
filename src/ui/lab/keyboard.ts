@@ -82,6 +82,8 @@ export function handleLabKeyDown(e: KeyContext): boolean {
   }
 
   if (e.key === 't' || e.key === 'T') {
+    const done = !!useLab.getState().repair?.done
+    if (done) return false
     e.preventDefault?.()
     runDevice()
     return true

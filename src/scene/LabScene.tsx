@@ -180,15 +180,13 @@ function Slot({ d, c }: { d: Device; c: Component }) {
         document.body.style.cursor = ''
       }}
     >
-      {c.shapes.map((s, i) => (
-        <ShapeMesh key={i} s={s} color={i === 0 && tint ? tint : s.color} screen={s.screen} />
-      ))}
+      <ComponentVisual c={c} tint={tint} />
     </group>
   )
 }
 
 /** World position (scene units, before the rig's scale) of a slot's first shape. */
-function slotPos(d: Device, slot: string | null | undefined, exploded: boolean): Vec3 {
+export function slotPos(d: Device, slot: string | null | undefined, exploded: boolean): Vec3 {
   const c = d.components.find((x) => x.id === slot)
   if (!c) return [0, 0, 0]
   const [x, y, z] = c.shapes[0].pos
@@ -267,11 +265,12 @@ function Rig({ children }: { children: ReactNode }) {
   )
 }
 
-const VIEWS: Record<string, [number, number, number, number, number, number]> = {
+export const SCENE_VIEWS: Record<string, [number, number, number, number, number, number]> = {
   reset: [3, -2, 17, 0, 0, 0],
   front: [0, 0, -17, 0, 0, 0],
   angle: [15, 3, 7, 0, 0, 2],
 }
+const VIEWS = SCENE_VIEWS
 
 function CameraRig() {
   const ref = useRef<CameraControls>(null)

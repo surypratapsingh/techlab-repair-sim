@@ -222,4 +222,26 @@ describe('handleLabKeyDown', () => {
     useLab.getState().select('motherboard')
     expect(handleLabKeyDown({ key: 'm' })).toBe(false)
   })
+
+  it('blocks T diagnostic run when repair is already completed (repair.done is true)', () => {
+    useLab.getState().open(s23u, 'repair', 's23u-001')
+    useLab.setState({
+      repair: {
+        startedAt: Date.now() - 30000,
+        flagged: ['battery'],
+        done: {
+          total: 100,
+          diagnosis: 30,
+          repair: 30,
+          parts: 20,
+          time: 20,
+          xp: 100,
+        },
+      },
+    })
+
+    expect(handleLabKeyDown({ key: 't' })).toBe(false)
+    expect(handleLabKeyDown({ key: 'T' })).toBe(false)
+    expect(useLab.getState().run).toBeNull()
+  })
 })

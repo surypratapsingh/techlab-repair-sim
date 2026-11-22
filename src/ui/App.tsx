@@ -9,7 +9,7 @@ const LabPage = lazy(() => import('./lab/LabPage'))
 const RenderView = import.meta.env.DEV ? lazy(() => import('../match/RenderView')) : null
 
 const subscribe = (cb: () => void) => (window.addEventListener('hashchange', cb), () => window.removeEventListener('hashchange', cb))
-const useHash = () => useSyncExternalStore(subscribe, () => location.hash)
+const useHash = () => useSyncExternalStore(subscribe, () => location.hash, () => (typeof location !== 'undefined' ? location.hash : ''))
 
 export const go = (path: string) => (location.hash = path)
 

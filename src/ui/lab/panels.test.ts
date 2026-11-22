@@ -427,7 +427,7 @@ describe('Lab UI Panels (src/ui/lab)', () => {
       expect(html).toContain('<th scope="row">Voltage</th>')
       expect(html).toContain('<td>3.85 V</td>')
       expect(html).toMatch(/<b>Held by:<\/b>\s*(?:<!-- -->)?\s*Pull-tab adhesive/)
-      expect(html).toMatch(/Connected to:(?:<!-- -->)?\s*<button class="link">Main Logic Board<\/button>/)
+      expect(html).toMatch(/Connected to:(?:<!-- -->)?\s*<button class="link" aria-label="Inspect connected component Main Logic Board">Main Logic Board<\/button>/)
     })
 
     it('renders screw count tag for fasteners on components that have screws', () => {

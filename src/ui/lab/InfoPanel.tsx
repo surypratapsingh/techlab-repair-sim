@@ -136,11 +136,19 @@ export function InfoPanel() {
       {c.connectsTo.length > 0 && (
         <p className="links">
           Connected to:{' '}
-          {c.connectsTo.map((x) => (
-            <button key={x} className="link" onClick={() => select(x)}>
-              {getComponent(d, x)?.name ?? x}
-            </button>
-          ))}
+          {c.connectsTo.map((x) => {
+            const targetName = getComponent(d, x)?.name ?? x
+            return (
+              <button
+                key={x}
+                className="link"
+                aria-label={`Inspect connected component ${targetName}`}
+                onClick={() => select(x)}
+              >
+                {targetName}
+              </button>
+            )
+          })}
         </p>
       )}
       {c.note && <p className="muted small">Data note: {c.note}</p>}
