@@ -1,6 +1,11 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-11-23 - c12/integrate second pass: AG-TECH and H15-TECH pull requests #8-#14
+- Done: merged #13 (carries #8 AG-TECH), #14, #12 (carries #9 iPhone 12 sources and #10 Dell XPS 13) and #11 (cross-device part fit). The Galaxy S23 Ultra file was merged by key (three writers); source ids unified to the H15 names, PR #4's camera order (requires motherboard) kept. index.json holds both new devices. The power button keeps powerWord and gets an aria-label.
+- Tested: typecheck 0 errors, npm test 176/176 (25 files), build ok. Planted faults caught on the merged tree: compat slot check, zero target guard, power word.
+- Open: the NaN clamp in scoreCase (src/game/game.ts) has no test (a planted removal survived). Main camera order in S23 (motherboard vs motherboard-cover) is still PR #4's unverified choice; T-001 waits for photos.
+
 ## 2026-11-10 - c12/integrate: all seven friend pull requests in one branch
 - Done: merged #1, #2, #5, then #3, which already contains #4, #6 and #7 (a stack: #4 < #6 < #7 < #3), so those three need no separate merge. Only progress.md conflicted; all entries kept.
 - Tested: typecheck, npm test 75/75 (14 files), build pass. Planted faults caught: console/TV power word, double-run score card guard. The vitest timeout change (#2) is config only and has no test.
