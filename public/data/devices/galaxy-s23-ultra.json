@@ -33,7 +33,7 @@
         "url": "https://www.ifixit.com/Guide/Galaxy+S23+Ultra+Battery+Replacement/173949"
       },
       {
-        "id": "src-ifixit-s23u-charging-board",
+        "id": "src-ifixit-s23u-usbc",
         "title": "iFixit: Galaxy S23 Ultra USB-C Port and Charging Board Replacement",
         "url": "https://www.ifixit.com/Guide/Samsung+Galaxy+S23+Ultra+USB-C+Port+and+Charging+Board+Replacement/161197"
       },
@@ -53,7 +53,7 @@
         "url": "https://www.ifixit.com/Guide/Galaxy+S23+Ultra+Chip+ID/158052"
       },
       {
-        "id": "src-ifixit-s23u-sim-tray",
+        "id": "src-ifixit-s23u-sim",
         "title": "iFixit: Galaxy S23 Ultra SIM Tray Replacement",
         "url": "https://www.ifixit.com/Guide/Samsung+Galaxy+S23+Ultra+SIM+Tray+Replacement/161198"
       },
@@ -123,7 +123,10 @@
         "outcome": "degraded",
         "symptom": "Back cover missing: no water or dust protection, and the internals are exposed."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-back-cover"
+      ]
     },
     {
       "id": "sim-tray",
@@ -174,7 +177,10 @@
         "symptom": "No SIM tray: no physical SIM, so no mobile network unless an eSIM is set up."
       },
       "verified": true,
-      "note": "Exact position along the bottom edge is approximate."
+      "note": "Exact position along the bottom edge is approximate.",
+      "sources": [
+        "src-ifixit-s23u-sim"
+      ]
     },
     {
       "id": "s-pen",
@@ -233,7 +239,10 @@
         "outcome": "degraded",
         "symptom": "S Pen not detected: pen input and Air Actions are unavailable."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-stylus"
+      ]
     },
     {
       "id": "coil-speaker",
@@ -309,7 +318,8 @@
         "outcome": "degraded",
         "symptom": "No wireless charging, no NFC payments and no sound from the bottom loudspeaker."
       },
-      "verified": true
+      "verified": false,
+      "note": "Wireless charging coil and loudspeaker: no cited iFixit guide yet. Needs a source id."
     },
     {
       "id": "motherboard-cover",
@@ -365,7 +375,10 @@
         "outcome": "degraded",
         "symptom": "Earpiece missing: callers can't be heard unless you use speakerphone."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-motherboard"
+      ]
     },
     {
       "id": "interconnect",
@@ -422,7 +435,10 @@
         "outcome": "degraded",
         "symptom": "Charging board disconnected: USB-C charging and data don't work."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-motherboard"
+      ]
     },
     {
       "id": "screen-cable",
@@ -466,7 +482,10 @@
         "symptom": "Phone powers on but the screen stays black: the display gets no signal."
       },
       "verified": true,
-      "note": "Cable route is approximate."
+      "note": "Cable route is approximate.",
+      "sources": [
+        "src-ifixit-s23u-screen"
+      ]
     },
     {
       "id": "battery",
@@ -531,7 +550,10 @@
         "tempC": 20,
         "symptom": "Unrecognised battery: the power management chip can't verify the cell, so charging is poorly regulated and the battery overheats."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-battery"
+      ]
     },
     {
       "id": "charging-board",
@@ -592,7 +614,10 @@
         "outcome": "degraded",
         "symptom": "No charging board: the phone can't charge by cable or connect to a computer."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-usbc"
+      ]
     },
     {
       "id": "main-camera",
@@ -938,7 +963,10 @@
         "tempC": 30,
         "symptom": "A power rail on the motherboard is shorted: current spikes, the board heats instantly and components fail."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-motherboard"
+      ]
     },
     {
       "id": "front-camera",
@@ -985,7 +1013,10 @@
         "outcome": "degraded",
         "symptom": "Selfie camera unavailable and face unlock stops working."
       },
-      "verified": true
+      "verified": true,
+      "sources": [
+        "src-ifixit-s23u-screen"
+      ]
     },
     {
       "id": "mmwave",
@@ -1041,8 +1072,8 @@
         "outcome": "degraded",
         "symptom": "No mmWave 5G: regular 5G and LTE still work, just slower."
       },
-      "verified": true,
-      "note": "Only fitted to mmWave-capable (mainly US) models. Positions approximate."
+      "verified": false,
+      "note": "5G mmWave antennas: no cited iFixit guide yet. Needs a source id."
     },
     {
       "id": "thermal-paste",
@@ -1223,7 +1254,10 @@
         "symptom": "Cracked display: lines, dead touch zones or a black screen."
       },
       "verified": true,
-      "note": "Vapor chamber being part of the frame is inferred; confirm from teardown photos."
+      "note": "Vapor chamber being part of the frame is inferred; confirm from teardown photos.",
+      "sources": [
+        "src-ifixit-s23u-screen"
+      ]
     }
   ],
   "spares": [
