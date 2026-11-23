@@ -146,3 +146,18 @@ describe('scoreCase time guard (game.ts)', () => {
     expect(scoreCase({ ...base, seconds: 5, targetSeconds: -10 }).time).toBe(40)
   })
 })
+
+describe('scoreCase NaN guard (game.ts)', () => {
+  const base = { flagged: ['c'], culprit: 'c', extraSwaps: 0, seconds: 10, targetSeconds: 10 }
+  it('a NaN count scores 0 for that part and never makes the total NaN', () => {
+    const s = scoreCase({ ...base, violations: NaN })
+    expect(s.repair).toBe(0)
+    expect(Number.isNaN(s.total)).toBe(false)
+    expect(s.total).toBe(70)
+  })
+  it('NaN seconds keep the time score a number', () => {
+    const s = scoreCase({ ...base, violations: 0, seconds: NaN })
+    expect(Number.isNaN(s.time)).toBe(false)
+    expect(Number.isNaN(s.total)).toBe(false)
+  })
+})
