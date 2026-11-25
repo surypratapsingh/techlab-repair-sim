@@ -1,6 +1,14 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-11-25 - C-MP (round 25): keyboard/screen-reader pass and two engine test gaps
+- Done (branch `c25/techlab-a11y-engine-tests`, local only): unique card link names (`aria-label` via `src/ui/a11y.ts`), lab mode switch is a labelled `nav` with `aria-current` (was `role=tab` links with no tabpanel), `role="timer"` on the repair timer, `document.title` per route. Tests in `src/ui/a11y.test.ts`.
+- Done: `src/engine/engine-rules.test.ts` (install/remove/setPower refusals, slotsFor, getPart, run() heat/no-power/display/sort, teardown cycle) and `src/store/progress-rules.test.ts` (seeOutcome, recordDaily, courses, migrate, persist). 7 planted faults in engine.ts and 7 in progress.ts each fail a test.
+- Found: progress.ts persistence was never exercised by tests: zustand reads `window.localStorage`, absent in Node, so persist was skipped. The new test stubs `window` before import.
+- Tested: `npm test` 210 pass, typecheck and build OK. Not checked in a browser.
+- Next: owner/lead browser check of mode switch styling (`.seg a[aria-current]`) and screen-reader pass on a real device.
+- Blockers: none.
+
 ## 2026-11-23 - c12/integrate second pass: AG-TECH and H15-TECH pull requests #8-#14
 - Done: merged #13 (carries #8 AG-TECH), #14, #12 (carries #9 iPhone 12 sources and #10 Dell XPS 13) and #11 (cross-device part fit). The Galaxy S23 Ultra file was merged by key (three writers); source ids unified to the H15 names, PR #4's camera order (requires motherboard) kept. index.json holds both new devices. The power button keeps powerWord and gets an aria-label.
 - Tested: typecheck 0 errors, npm test 176/176 (25 files), build ok. Planted faults caught on the merged tree: compat slot check, zero target guard, power word.
