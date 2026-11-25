@@ -39,6 +39,7 @@ export function CasePanel() {
       <h4>Objective</h4>
       <p className="muted">Find the faulty part, mark it, replace it, and run the device until it boots clean. Disconnect the battery before working inside.</p>
       <p
+        role="timer"
         className={`timer ${elapsed > k.targetSeconds ? 'over' : ''}`}
         aria-label={`Elapsed time ${mmss(elapsed)}, target time ${mmss(k.targetSeconds)}`}
       >

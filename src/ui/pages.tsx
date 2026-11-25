@@ -6,6 +6,7 @@ import { ACHIEVEMENTS, levelFor, xpForLevel } from '../game/game'
 import { calculateStreak, getLocalDateString, pickDailyCase } from '../game/daily'
 import { COURSES } from '../game/courses'
 import { useProgress } from '../store/progress'
+import { linkLabel } from './a11y'
 
 /** Message for a rejected load: an Error, a value with a `message`, or the value as text. */
 export function errorMessage(e: unknown): string {
@@ -107,6 +108,7 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
                     <a
                       className="btn primary"
                       href={`#/lab/${course.deviceId}/explore?course=${course.id}`}
+                      aria-label={linkLabel(isDone ? 'Review course' : completedSteps > 0 ? 'Continue course' : 'Start course', course.title)}
                     >
                       {isDone ? 'Review course' : completedSteps > 0 ? 'Continue course' : 'Start course'}
                     </a>
@@ -130,10 +132,10 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
                   <p>{d.summary}</p>
                   {d.available ? (
                     <div className="row">
-                      <a className={`btn ${mode === 'explore' ? 'primary' : ''}`} href={`#/lab/${d.id}/explore`}>
+                      <a className={`btn ${mode === 'explore' ? 'primary' : ''}`} href={`#/lab/${d.id}/explore`} aria-label={linkLabel('Explore', d.name)}>
                         Explore
                       </a>
-                      <a className={`btn ${mode === 'sandbox' ? 'primary' : ''}`} href={`#/lab/${d.id}/sandbox`}>
+                      <a className={`btn ${mode === 'sandbox' ? 'primary' : ''}`} href={`#/lab/${d.id}/sandbox`} aria-label={linkLabel('Sandbox', d.name)}>
                         Sandbox
                       </a>
                     </div>
@@ -177,7 +179,7 @@ export function Cases() {
             </small>
             <p>{daily.k.brief}</p>
             <div className="row">
-              <a className="btn primary" href={`#/lab/${daily.d.id}/repair/${daily.k.id}?daily=1`}>
+              <a className="btn primary" href={`#/lab/${daily.d.id}/repair/${daily.k.id}?daily=1`} aria-label={linkLabel(todayDailyScore !== undefined ? 'Replay daily' : 'Play daily', daily.k.title)}>
                 {todayDailyScore !== undefined ? 'Replay daily' : 'Play daily'}
               </a>
               {todayDailyScore !== undefined && <span className="tag good">Best {todayDailyScore}/100</span>}
@@ -199,7 +201,7 @@ export function Cases() {
                   <h4>{k.title}</h4>
                   <p>{k.brief}</p>
                   <div className="row">
-                    <a className="btn primary" href={`#/lab/${d.id}/repair/${k.id}`}>
+                    <a className="btn primary" href={`#/lab/${d.id}/repair/${k.id}`} aria-label={linkLabel(best[k.id] !== undefined ? 'Replay' : 'Start', k.title)}>
                       {best[k.id] !== undefined ? 'Replay' : 'Start'}
                     </a>
                     {best[k.id] !== undefined && <span className="tag good">Best {best[k.id]}/100</span>}

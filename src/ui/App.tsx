@@ -3,6 +3,7 @@ import { isSoundEnabled, playSound, subscribeSound, toggleSound } from '../audio
 import { ACHIEVEMENTS, levelFor } from '../game/game'
 import type { Mode } from '../store/lab'
 import { useProgress } from '../store/progress'
+import { pageTitle } from './a11y'
 import { Cases, Landing, Library, ProgressPage } from './pages'
 
 const LabPage = lazy(() => import('./lab/LabPage'))
@@ -78,6 +79,9 @@ function UnlockToast() {
 export default function App() {
   const path = useHash().slice(1) || '/'
   const [, route, ...rest] = path.split('?')[0].split('/')
+  useEffect(() => {
+    document.title = pageTitle(path)
+  }, [path])
   let page
   if (route === 'lab' && rest[0] && ['explore', 'sandbox', 'repair'].includes(rest[1]))
     page = <LabPage key={path} deviceId={rest[0]} mode={rest[1] as Mode} caseId={rest[2] ?? null} />

@@ -93,13 +93,13 @@ export default function LabPage({ deviceId, mode, caseId }: { deviceId: string; 
         {mode === 'repair' ? (
           <span className="tag">Repair mode</span>
         ) : (
-          <div className="seg" role="tablist" aria-label="Mode">
+          <nav className="seg" aria-label="Mode">
             {MODES.map(([m, label]) => (
-              <a key={m} role="tab" aria-selected={m === mode} href={`#/lab/${device.id}/${m}`}>
+              <a key={m} aria-current={m === mode ? 'page' : undefined} href={`#/lab/${device.id}/${m}`}>
                 {label}
               </a>
             ))}
-          </div>
+          </nav>
         )}
         {device.verification.status === 'draft' && (
           <span className="tag warn" title={device.verification.notes}>

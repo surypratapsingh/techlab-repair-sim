@@ -473,7 +473,7 @@ ul.plain {
   color: var(--muted);
   text-decoration: none;
 }
-.seg a[aria-selected='true'] {
+.seg a[aria-current='page'] {
   background: var(--accent);
   color: #001522;
 }
