@@ -14,9 +14,31 @@ import { getCylinderSegments, getSceneDpr, getSparklesCount, getSphereSegments, 
 const MM = 0.05 // scene units per millimetre
 const EXPLODE_MM = 9
 const EXIT_MM = 70
+export const SPARK_MS = 1400
 
-/** True when the user has requested reduced motion in their OS settings. */
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+let mqlRef: MediaQueryList | null = null
+let mqlFactory: typeof window.matchMedia | null = null
+
+/** True when the user has requested reduced motion in their OS settings. Cached per matchMedia implementation to avoid per-frame allocations. */
+export function reducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  if (window.matchMedia !== mqlFactory || !mqlRef) {
+    mqlFactory = window.matchMedia
+    mqlRef = window.matchMedia('(prefers-reduced-motion: reduce)')
+  }
+  return !!mqlRef?.matches
+}
+
+/** True while a run animation or short-circuit spark is still within its active duration. */
+export function isEffectActive(
+  run: { t0: number } | null,
+  spark: { t0: number } | null,
+  now: number,
+): boolean {
+  const runActive = !!run && now - run.t0 < RUN_MS
+  const sparkActive = !!spark && now - spark.t0 < SPARK_MS
+  return runActive || sparkActive
+}
 
 /** 0..1 progress of the current "Run device" animation, or null. */
 function runProgress() {
@@ -224,17 +246,20 @@ function Effects({ d }: { d: Device }) {
   const spark = useLab((s) => s.spark)
   const exploded = useLab((s) => s.exploded)
   const [, tick] = useState(0)
-  // Re-render a few times per second while an effect is time-gated.
+  // Re-render a few times per second while an effect is time-gated, and stop once expired.
   useEffect(() => {
-    if (!run && !spark) return
-    const id = setInterval(() => tick((n) => n + 1), 150)
+    if (!isEffectActive(run, spark, performance.now())) return
+    const id = setInterval(() => {
+      tick((n) => n + 1)
+      if (!isEffectActive(run, spark, performance.now())) clearInterval(id)
+    }, 150)
     return () => clearInterval(id)
   }, [run, spark])
 
   const t = runProgress()
   const short = run?.result.outcome === 'short-circuit'
   const culprit = run?.result.symptoms.find((s) => s.slot)?.slot
-  const sparkOn = spark && performance.now() - spark.t0 < 1400
+  const sparkOn = spark && performance.now() - spark.t0 < SPARK_MS
   const noMotion = reducedMotion()
   const mobile = useMemo(() => isMobileDevice(), [])
   return (

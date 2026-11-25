@@ -19,13 +19,15 @@ export function RunOverlay() {
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     if (!run) return
-    let raf = 0
-    const loop = () => {
-      setNow(performance.now())
-      if (performance.now() - run.t0 < RUN_MS) raf = requestAnimationFrame(loop)
-    }
-    loop()
-    return () => cancelAnimationFrame(raf)
+    const current = performance.now()
+    setNow(current)
+    if (current - run.t0 >= RUN_MS) return
+    const id = setInterval(() => {
+      const tNow = performance.now()
+      setNow(tNow)
+      if (tNow - run.t0 >= RUN_MS) clearInterval(id)
+    }, 100)
+    return () => clearInterval(id)
   }, [run])
   if (!run) return null
 

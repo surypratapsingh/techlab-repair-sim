@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import type { Device } from '../engine/types'
-import { Lights, SCENE_VIEWS, slotPos } from './LabScene'
+import { RUN_MS } from '../store/lab'
+import { isEffectActive, Lights, reducedMotion, SCENE_VIEWS, slotPos, SPARK_MS } from './LabScene'
 
 const mockDevice: Device = {
   id: 'test-device',
@@ -139,6 +140,53 @@ describe('LabScene scene calculations and lighting (src/scene/LabScene.tsx)', ()
       expect(html).toContain('intensity="0.9"')
       expect(html).toContain('position="4,6,10"')
       expect(html).toContain('position="-5,-3,-10"')
+    })
+  })
+
+  describe('isEffectActive effect interval guard', () => {
+    it('returns false when both run and spark are null', () => {
+      expect(isEffectActive(null, null, 1000)).toBe(false)
+    })
+
+    it('returns true while run is within RUN_MS and false once expired', () => {
+      const run = { t0: 1000 }
+      expect(isEffectActive(run, null, 1000 + RUN_MS - 1)).toBe(true)
+      expect(isEffectActive(run, null, 1000 + RUN_MS)).toBe(false)
+    })
+
+    it('returns true while spark is within SPARK_MS and false once expired', () => {
+      const spark = { t0: 2000 }
+      expect(isEffectActive(null, spark, 2000 + SPARK_MS - 1)).toBe(true)
+      expect(isEffectActive(null, spark, 2000 + SPARK_MS)).toBe(false)
+    })
+  })
+
+  describe('reducedMotion matchMedia cache', () => {
+    it('returns false safely when window or matchMedia is unavailable and caches per matchMedia factory', () => {
+      const origWindow = globalThis.window
+      try {
+        // @ts-ignore
+        delete globalThis.window
+        expect(reducedMotion()).toBe(false)
+
+        const mql = { matches: true }
+        const matchMedia = vi.fn(() => mql)
+        // @ts-ignore
+        globalThis.window = { matchMedia }
+        expect(reducedMotion()).toBe(true)
+        expect(reducedMotion()).toBe(true)
+        // Cached: matchMedia called only once for repeated frame checks
+        expect(matchMedia).toHaveBeenCalledTimes(1)
+
+        // Switching matchMedia implementation invalidates cache cleanly
+        const matchMedia2 = vi.fn(() => ({ matches: false }))
+        // @ts-ignore
+        globalThis.window = { matchMedia: matchMedia2 }
+        expect(reducedMotion()).toBe(false)
+        expect(matchMedia2).toHaveBeenCalledTimes(1)
+      } finally {
+        globalThis.window = origWindow
+      }
     })
   })
 })
