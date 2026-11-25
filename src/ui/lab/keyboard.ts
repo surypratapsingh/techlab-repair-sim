@@ -4,11 +4,16 @@ import { useLab } from '../../store/lab'
 
 export interface KeyContext {
   key: string
+  ctrlKey?: boolean
+  metaKey?: boolean
+  altKey?: boolean
   preventDefault?: () => void
   target?: EventTarget | null
 }
 
 export function handleLabKeyDown(e: KeyContext): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false
+
   const target = e.target as HTMLElement | null
   if (
     target &&
@@ -58,7 +63,8 @@ export function handleLabKeyDown(e: KeyContext): boolean {
   }
 
   if (e.key === 'm' || e.key === 'M') {
-    if (mode === 'repair' && selected && state.slots[selected]) {
+    const done = !!useLab.getState().repair?.done
+    if (mode === 'repair' && !done && selected && state.slots[selected]) {
       e.preventDefault?.()
       flag(selected)
       return true
@@ -70,7 +76,12 @@ export function handleLabKeyDown(e: KeyContext): boolean {
     if (selected && !state.slots[selected]) {
       const comp = getComponent(device, selected)
       if (comp) {
-        const fit = state.bench.find((p) => getPart(device, p)?.kind === comp.kind)
+        const matching = state.bench.filter((p) => getPart(device, p)?.kind === comp.kind)
+        const fit =
+          matching.find((p) => {
+            const part = getPart(device, p)
+            return !!part && !part.damaged && !state.damaged.includes(p) && part.compatible.includes(device.id)
+          }) ?? matching[0]
         if (fit) {
           e.preventDefault?.()
           install(fit, selected)

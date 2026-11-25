@@ -117,7 +117,7 @@ export function InfoPanel() {
         </details>
       )}
       {c.specs && (
-        <table className="specs">
+        <table className="specs" aria-label={`${c.name} specifications`}>
           <tbody>
             {Object.entries(c.specs).map(([k, v]) => (
               <tr key={k}>

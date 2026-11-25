@@ -105,7 +105,7 @@ export function CaseResult() {
           {done.total}
           <small>/100</small>
         </p>
-        <table className="specs">
+        <table className="specs" aria-label="Repair score breakdown">
           <tbody>
             {rows.map(([label, n]) => (
               <tr key={label}>

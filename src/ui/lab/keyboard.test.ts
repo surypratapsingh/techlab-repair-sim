@@ -244,4 +244,57 @@ describe('handleLabKeyDown', () => {
     expect(handleLabKeyDown({ key: 'T' })).toBe(false)
     expect(useLab.getState().run).toBeNull()
   })
+
+  it('ignores modifier key combos (ctrlKey, metaKey, altKey) so browser shortcuts are not hijacked', () => {
+    useLab.getState().open(s23u, 'explore', null)
+    useLab.getState().select('back-cover')
+
+    const preventDefault = vi.fn()
+    expect(handleLabKeyDown({ key: 'r', ctrlKey: true, preventDefault })).toBe(false)
+    expect(handleLabKeyDown({ key: 't', ctrlKey: true, preventDefault })).toBe(false)
+    expect(handleLabKeyDown({ key: 'r', metaKey: true, preventDefault })).toBe(false)
+    expect(handleLabKeyDown({ key: 'b', altKey: true, preventDefault })).toBe(false)
+    expect(preventDefault).not.toHaveBeenCalled()
+    expect(useLab.getState().state?.slots['back-cover']).toBe('back-cover')
+    expect(useLab.getState().run).toBeNull()
+  })
+
+  it('blocks M mark faulty when repair is already completed', () => {
+    useLab.getState().open(s23u, 'repair', 's23u-001')
+    useLab.getState().select('motherboard')
+    useLab.setState({
+      repair: {
+        startedAt: Date.now() - 30000,
+        flagged: ['battery'],
+        done: { total: 100, diagnosis: 100, repair: 100, parts: 100, time: 100, xp: 100 },
+      },
+    })
+
+    expect(handleLabKeyDown({ key: 'm' })).toBe(false)
+    expect(useLab.getState().repair?.flagged).toEqual(['battery'])
+  })
+
+  it('prefers healthy compatible spare over damaged part on bench when pressing I', () => {
+    useLab.getState().open(s23u, 'repair', 's23u-001')
+    useLab.getState().remove('back-cover')
+    useLab.getState().remove('coil-speaker')
+    useLab.getState().power(false)
+    useLab.getState().remove('interconnect')
+    useLab.getState().remove('screen-cable')
+    useLab.getState().remove('battery')
+
+    // Put damaged battery first on bench, healthy spare second
+    const st = useLab.getState().state!
+    const damaged = st.bench.filter((p) => p !== 'battery-new')
+    useLab.setState({
+      state: {
+        ...st,
+        bench: [...damaged, 'battery-new'],
+      },
+    })
+    useLab.getState().select('battery')
+
+    expect(handleLabKeyDown({ key: 'i' })).toBe(true)
+    expect(useLab.getState().state?.slots['battery']).toBe('battery-new')
+  })
 })
