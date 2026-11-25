@@ -1,5 +1,6 @@
 // Progress store rules not covered by progress.test.ts: outcomes XP, daily streak, course reset, save migration, persistence.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getLocalDateString } from '../game/daily'
 import { XP } from '../game/game'
 import { useProgress } from './progress'
 
@@ -105,6 +106,9 @@ describe('reset and persistence', () => {
     expect(version).toBe(3)
     const v1 = migrate!({ xp: 120, discovered: {} }, 1) as Record<string, unknown>
     expect(v1).toMatchObject({ xp: 120, daily: {}, dailyStreak: 0, courses: {} })
+    const today = getLocalDateString()
+    const withDaily = migrate!({ xp: 1, daily: { [today]: 20 } }, 1) as Record<string, unknown>
+    expect(withDaily.dailyStreak).toBe(1) // streak computed from the old daily history
     const v2 = migrate!({ xp: 5, daily: { '2000-01-01': 10 }, dailyStreak: 4 }, 2) as Record<string, unknown>
     expect(v2.courses).toEqual({})
     expect(v2.dailyStreak).toBe(4)
