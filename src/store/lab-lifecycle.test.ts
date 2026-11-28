@@ -177,6 +177,22 @@ describe('useLab - lifecycle, camera, and achievements', () => {
     // Flagging another part
     lab().flag('main-camera')
     expect(lab().repair!.flagged).toEqual(['battery', 'main-camera'])
+
+    // Invalid component id or empty slot should be ignored
+    lab().flag('non-existent-part')
+    expect(lab().repair!.flagged).toEqual(['battery', 'main-camera'])
+    lab().remove('back-cover')
+    lab().flag('back-cover')
+    expect(lab().repair!.flagged).toEqual(['battery', 'main-camera'])
+  })
+
+  it('ignores select() for unknown component ids without awarding XP', () => {
+    lab().open(s23u, 'explore', null)
+    const beforeXp = progress().xp
+    lab().select('does-not-exist')
+    expect(lab().selected).toBeNull()
+    expect(progress().xp).toBe(beforeXp)
+    expect(progress().discovered[s23u.id] ?? []).not.toContain('does-not-exist')
   })
 
   it('resumes session when reopening same key and resets when opening different key', () => {

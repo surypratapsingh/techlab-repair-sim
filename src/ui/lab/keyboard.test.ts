@@ -200,8 +200,8 @@ describe('handleLabKeyDown', () => {
     expect(handleLabKeyDown({ key: 'r' })).toBe(false)
 
     // I when slot is already filled returns false
-    useLab.getState().select('screen')
-    expect(useLab.getState().state?.slots['screen']).not.toBeNull()
+    useLab.getState().select('display-frame')
+    expect(useLab.getState().state?.slots['display-frame']).toBe('display-frame')
     expect(handleLabKeyDown({ key: 'i' })).toBe(false)
 
     // I when no matching spare is available on bench returns false

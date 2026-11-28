@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
-import RenderView, { VIEWS, type MatchRequest, type MatchResult } from './RenderView'
+import RenderView, { clearRefCache, loadRef, VIEWS, type MatchRequest, type MatchResult } from './RenderView'
 import type { Vec3 } from '../engine/types'
 
 if (typeof globalThis.window === 'undefined') {
@@ -138,6 +138,24 @@ describe('RenderView & Match Loop Views (src/match/RenderView.tsx)', () => {
       })
       expect(completed).toBe(true)
       expect(res.report?.score).toBe(95)
+    })
+
+    it('evicts failed reference fetches from cache so subsequent attempts can retry', async () => {
+      clearRefCache()
+      const origFetch = globalThis.fetch
+      const failFetch = vi.fn().mockRejectedValueOnce(new Error('network down'))
+      vi.stubGlobal('fetch', failFetch)
+
+      await expect(loadRef('/match/refs/test/back.png')).rejects.toThrow('network down')
+
+      const httpFailFetch = vi.fn().mockResolvedValueOnce({ ok: false, status: 404 })
+      vi.stubGlobal('fetch', httpFailFetch)
+
+      await expect(loadRef('/match/refs/test/back.png')).rejects.toThrow('HTTP 404')
+      expect(failFetch).toHaveBeenCalledTimes(1)
+      expect(httpFailFetch).toHaveBeenCalledTimes(1)
+
+      vi.stubGlobal('fetch', origFetch)
     })
   })
 })

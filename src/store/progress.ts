@@ -48,6 +48,26 @@ const empty = {
   courses: {},
 }
 
+export function migrateProgressState(persistedState: unknown, version: number): Partial<Progress> {
+  let state: Partial<Progress> =
+    persistedState && typeof persistedState === 'object' ? (persistedState as Partial<Progress>) : {}
+  if (version < 2) {
+    const daily = state.daily && typeof state.daily === 'object' ? state.daily : {}
+    state = {
+      ...state,
+      daily,
+      dailyStreak: state.dailyStreak ?? calculateStreak(daily, getLocalDateString()),
+    }
+  }
+  if (version < 3) {
+    state = {
+      ...state,
+      courses: state.courses && typeof state.courses === 'object' ? state.courses : {},
+    }
+  }
+  return state
+}
+
 export const useProgress = create<Progress>()(
   persist(
     (set, get) => ({
@@ -103,24 +123,7 @@ export const useProgress = create<Progress>()(
       name: 'techlab-progress',
       version: 3,
       partialize: ({ lastUnlock: _, ...rest }) => rest,
-      migrate: (persistedState: any, version: number) => {
-        let state = persistedState as Partial<Progress>
-        if (version < 2) {
-          const daily = state.daily ?? {}
-          state = {
-            ...state,
-            daily,
-            dailyStreak: state.dailyStreak ?? calculateStreak(daily, getLocalDateString()),
-          }
-        }
-        if (version < 3) {
-          state = {
-            ...state,
-            courses: state.courses ?? {},
-          }
-        }
-        return state
-      },
+      migrate: migrateProgressState,
     },
   ),
 )

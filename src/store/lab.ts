@@ -133,6 +133,7 @@ export const useLab = create<Lab>()(
 
         select: (id) => {
           const { device: d } = get()
+          if (id && (!d || !engine.getComponent(d, id))) return
           if (id) playSound('click')
           set({ selected: id })
           if (!d || !id || !progress().discover(d.id, id)) return
@@ -195,10 +196,12 @@ export const useLab = create<Lab>()(
         },
 
         flag: (slot) => {
-          const { repair, device: d } = get()
-          if (!repair || repair.done || repair.flagged.includes(slot)) return
+          const { repair, device: d, state } = get()
+          if (!repair || repair.done || !d || !state?.slots[slot] || repair.flagged.includes(slot)) return
+          const comp = engine.getComponent(d, slot)
+          if (!comp) return
           set({ repair: { ...repair, flagged: [...repair.flagged, slot] } })
-          say(`Marked ${d && engine.getComponent(d, slot)?.name} as the faulty part.`)
+          say(`Marked ${comp.name} as the faulty part.`)
         },
 
         reset: () => {
