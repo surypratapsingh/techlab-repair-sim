@@ -158,8 +158,9 @@ export const useLab = create<Lab>()(
         },
 
         runDevice: () => {
-          const { device: d, state, mode, repair, caseId } = get()
+          const { device: d, state, mode, repair, caseId, run } = get()
           if (!d || !state || repair?.done) return
+          if (mode === 'repair' && run?.result.outcome === 'boots' && !run.result.symptoms.length) return
           const result = engine.run(d, state)
           set({ run: { result, t0: performance.now() }, camera: { cmd: 'front', n: get().camera.n + 1 } })
           if (result.outcome === 'boots') playSound('boot')
@@ -191,8 +192,13 @@ export const useLab = create<Lab>()(
             progress().recordDaily(getLocalDateString(), score.total)
           }
           // Let the boot animation play before the score card appears.
-          // Skip if the player reset or left the case in the meantime.
-          setTimeout(() => get().repair?.startedAt === repair.startedAt && set({ repair: { ...get().repair!, done: { ...score, xp } } }), RUN_MS)
+          // Skip if the player reset, left the case, or already completed it in the meantime.
+          setTimeout(() => {
+            const cur = get().repair
+            if (cur?.startedAt === repair.startedAt && !cur.done) {
+              set({ repair: { ...cur, done: { ...score, xp } } })
+            }
+          }, RUN_MS)
         },
 
         flag: (slot) => {

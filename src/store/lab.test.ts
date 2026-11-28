@@ -205,4 +205,36 @@ describe('useLab – repair mode (s23u-001)', () => {
     vi.advanceTimersByTime(RUN_MS + 1)
     expect(lab().repair?.done).toBeNull()
   })
+
+  it('second runDevice during boot animation does not overwrite score card XP with 0', () => {
+    lab().open(s23u, 'repair', 's23u-001')
+
+    lab().flag('battery')
+    lab().remove('back-cover')
+    lab().remove('coil-speaker')
+    lab().power(false)
+    lab().remove('interconnect')
+    lab().remove('screen-cable')
+    lab().remove('battery')
+    lab().install('battery-new', 'battery')
+    lab().install('screen-cable', 'screen-cable')
+    lab().install('interconnect', 'interconnect')
+    lab().power(true)
+    lab().install('coil-speaker', 'coil-speaker')
+    lab().install('back-cover', 'back-cover')
+
+    lab().runDevice()
+    const firstRunT0 = lab().run?.t0
+    expect(lab().run?.result.outcome).toBe('boots')
+
+    vi.advanceTimersByTime(500)
+    lab().runDevice()
+    expect(lab().run?.t0).toBe(firstRunT0)
+
+    vi.advanceTimersByTime(RUN_MS + 1)
+    const done = lab().repair?.done
+    expect(done).not.toBeNull()
+    expect(done!.total).toBe(100)
+    expect(done!.xp).toBe(150)
+  })
 })
