@@ -168,4 +168,42 @@ describe('sound synthesizer', () => {
     playSound('thermal-shutdown')
     playSound('achievement')
   })
+
+  it('swallows rejected resume() on suspended AudioContext and floors short-circuit bufferSize', async () => {
+    vi.resetModules()
+    const createBuffer = vi.fn((_ch: number, len: number) => ({
+      getChannelData: () => new Float32Array(len),
+    }))
+    const resume = vi.fn(() => Promise.reject(new Error('Autoplay blocked')))
+
+    class SuspendedCtx {
+      currentTime = 0
+      destination = {}
+      state = 'suspended'
+      sampleRate = 44101
+      resume = resume
+      createOscillator() {
+        return { type: 'sine', frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn(), start: vi.fn(), stop: vi.fn() }
+      }
+      createGain() {
+        return { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() }, connect: vi.fn() }
+      }
+      createBuffer = createBuffer
+      createBufferSource() {
+        return { buffer: null, connect: vi.fn(), start: vi.fn(), stop: vi.fn() }
+      }
+      createBiquadFilter() {
+        return { type: 'bandpass', frequency: { setValueAtTime: vi.fn() }, Q: { setValueAtTime: vi.fn() }, connect: vi.fn() }
+      }
+    }
+
+    vi.stubGlobal('window', { AudioContext: SuspendedCtx })
+    const mod = await import('./sound')
+    mod.setSoundEnabled(true)
+    mod.playSound('short-circuit')
+    await Promise.resolve()
+
+    expect(resume).toHaveBeenCalled()
+    expect(createBuffer).toHaveBeenCalledWith(1, Math.floor(44101 * 0.22), 44101)
+  })
 })

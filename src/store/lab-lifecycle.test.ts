@@ -214,6 +214,29 @@ describe('useLab - lifecycle, camera, and achievements', () => {
     expect(lab().device?.id).toBe('iphone-12')
   })
 
+  it('discards stale or corrupted persisted session state on open() instead of resuming broken slots', () => {
+    lab().open(s23u, 'repair', 's23u-001')
+    // Simulate an outdated or corrupted persisted state missing a component slot
+    const partialSlots = { ...lab().state!.slots }
+    delete partialSlots['battery']
+    useLab.setState({
+      state: { ...lab().state!, slots: partialSlots },
+      repair: { startedAt: 1000, flagged: ['battery'], done: null },
+    })
+
+    lab().open(s23u, 'repair', 's23u-001')
+    expect(lab().state!.slots['battery']).toBe('battery-swollen')
+    expect(lab().repair!.flagged).toEqual([])
+    expect(lab().log.some((l) => l.text.includes('Welcome to the'))).toBe(true)
+
+    // Non-array bench also triggers fresh reset
+    useLab.setState({
+      state: { ...lab().state!, bench: null as unknown as string[] },
+    })
+    lab().open(s23u, 'repair', 's23u-001')
+    expect(Array.isArray(lab().state!.bench)).toBe(true)
+  })
+
   it('resets device back to starting state upon reset()', () => {
     lab().open(s23u, 'repair', 's23u-001')
     lab().remove('back-cover')

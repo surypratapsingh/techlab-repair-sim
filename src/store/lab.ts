@@ -55,6 +55,12 @@ interface Lab {
 
 let logId = 0
 
+export function isValidSavedState(d: Device, s: LabState | null | undefined): s is LabState {
+  if (!s || typeof s !== 'object' || !s.slots || typeof s.slots !== 'object') return false
+  if (!Array.isArray(s.bench) || !Array.isArray(s.damaged)) return false
+  return d.components.every((c) => Object.prototype.hasOwnProperty.call(s.slots, c.id))
+}
+
 function fresh(d: Device, mode: Mode, caseId: string | null) {
   const k = d.cases.find((c) => c.id === caseId)
   if (mode === 'repair' && k) return engine.createState(d, k.setup, k.spares)
@@ -115,13 +121,14 @@ export const useLab = create<Lab>()(
 
         open: (device, mode, caseId) => {
           const key = `${device.id}/${mode}/${caseId ?? ''}`
-          const resume = get().key === key && get().state
+          const prev = get().state
+          const resume = get().key === key && isValidSavedState(device, prev)
           set({
             device,
             key,
             mode,
             caseId,
-            state: resume ? get().state : fresh(device, mode, caseId),
+            state: resume ? prev : fresh(device, mode, caseId),
             repair: resume && get().repair ? get().repair : mode === 'repair' ? { startedAt: Date.now(), flagged: [], done: null } : null,
             selected: null,
             run: null,

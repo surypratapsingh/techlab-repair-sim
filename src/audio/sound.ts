@@ -55,7 +55,7 @@ function getAudioContext(): AudioContext | null {
     audioCtx = new AudioCtx()
   }
   if (audioCtx.state === 'suspended') {
-    void audioCtx.resume()
+    void Promise.resolve(audioCtx.resume()).catch(() => {})
   }
   return audioCtx
 }
@@ -169,7 +169,7 @@ export function playSound(type: SoundType): void {
 
       case 'short-circuit': {
         // Electrical crackle and buzzing distortion
-        const bufferSize = ctx.sampleRate * 0.22
+        const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * 0.22))
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
         const data = buffer.getChannelData(0)
         for (let i = 0; i < bufferSize; i++) {
