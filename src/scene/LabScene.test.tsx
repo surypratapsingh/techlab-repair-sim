@@ -3,7 +3,9 @@ import React from 'react'
 import { renderToString } from 'react-dom/server'
 import type { Device } from '../engine/types'
 import { RUN_MS } from '../store/lab'
-import { isEffectActive, Lights, reducedMotion, SCENE_VIEWS, slotPos, SPARK_MS } from './LabScene'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { isEffectActive, Lights, reducedMotion, SCENE_VIEWS, slotPos, slotVisualSignature, SPARK_MS } from './LabScene'
 
 const mockDevice: Device = {
   id: 'test-device',
@@ -187,6 +189,36 @@ describe('LabScene scene calculations and lighting (src/scene/LabScene.tsx)', ()
       } finally {
         globalThis.window = origWindow
       }
+    })
+  })
+
+  describe('slotVisualSignature idle traversal optimization & Suspense boundary', () => {
+    it('returns stable hidden key when fade <= 0.01', () => {
+      expect(
+        slotVisualSignature({ fade: 0.01, ghost: false, selected: false, hover: false, heat: 0.5, screen: 1 }),
+      ).toBe('hidden')
+      expect(
+        slotVisualSignature({ fade: 0, ghost: false, selected: true, hover: true, heat: 0, screen: 0 }),
+      ).toBe('hidden')
+    })
+
+    it('produces identical signatures for identical idle frames and changes on state transitions', () => {
+      const idle1 = slotVisualSignature({ fade: 1, ghost: false, selected: false, hover: false, heat: 0, screen: 0 })
+      const idle2 = slotVisualSignature({ fade: 1, ghost: false, selected: false, hover: false, heat: 0, screen: 0 })
+      expect(idle1).toBe(idle2)
+
+      const hovered = slotVisualSignature({ fade: 1, ghost: false, selected: false, hover: true, heat: 0, screen: 0 })
+      const selected = slotVisualSignature({ fade: 1, ghost: false, selected: true, hover: false, heat: 0, screen: 0 })
+      const heated = slotVisualSignature({ fade: 1, ghost: false, selected: false, hover: false, heat: 0.4, screen: 0 })
+      const lit = slotVisualSignature({ fade: 1, ghost: false, selected: false, hover: false, heat: 0, screen: 0.8 })
+      const ghost = slotVisualSignature({ fade: 0.2, ghost: true, selected: true, hover: false, heat: 0, screen: 0 })
+
+      expect(new Set([idle1, hovered, selected, heated, lit, ghost]).size).toBe(6)
+    })
+
+    it('wraps 3D Rig inside Suspense fallback={null} so async textures do not blank Canvas', () => {
+      const src = readFileSync(join(__dirname, 'LabScene.tsx'), 'utf8')
+      expect(src).toMatch(/<Suspense\s+fallback=\{null\}>[\s\S]*?<Rig>/)
     })
   })
 })

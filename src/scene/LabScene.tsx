@@ -2,7 +2,7 @@
 // Geometry comes from each component's `shapes` (procedural, mm units). A glTF model can replace it later.
 import { CameraControls, Sparkles, useTexture } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { AMBIENT_C, getPart } from '../engine/engine'
 import type { Component, Device, Shape, Vec3 } from '../engine/types'
@@ -88,13 +88,29 @@ export function ShapeMesh({ s, color, screen }: { s: Shape; color: string; scree
   )
 }
 
-export function ComponentVisual({ c, tint }: { c: Component; tint?: string }) {
+export interface SlotVisualParams {
+  fade: number
+  ghost: boolean
+  selected: boolean
+  hover: boolean
+  heat: number
+  screen: number
+}
+
+/** Quantized visual signature so settled idle slots skip redundant Three.js mesh traversals each frame. */
+export function slotVisualSignature(p: SlotVisualParams): string {
+  if (p.fade <= 0.01) return 'hidden'
+  return `${p.fade.toFixed(3)}|${p.ghost ? 1 : 0}|${p.selected ? 1 : 0}|${p.hover ? 1 : 0}|${p.heat.toFixed(3)}|${p.screen.toFixed(3)}`
+}
+
+export function ComponentVisual({ c, tint, onReady }: { c: Component; tint?: string; onReady?: () => void }) {
   const [model, setModel] = useState<THREE.Group | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (!c.gltf) {
       setFailed(true)
+      onReady?.()
       return
     }
     let active = true
@@ -105,18 +121,20 @@ export function ComponentVisual({ c, tint }: { c: Component; tint?: string }) {
       (gltf) => {
         if (!active) return
         setModel(gltf.scene)
+        onReady?.()
       },
       undefined,
       (err) => {
         if (!active) return
         console.warn(`[TechLab] glTF load failed for ${c.id}, falling back to procedural shapes:`, err)
         setFailed(true)
+        onReady?.()
       }
     )
     return () => {
       active = false
     }
-  }, [c.gltf, c.id])
+  }, [c.gltf, c.id, onReady])
 
   if (c.gltf && model && !failed) {
     return <primitive object={model} />
@@ -148,7 +166,9 @@ function Slot({ d, c }: { d: Device; c: Component }) {
     return [h, h.clone().add(new THREE.Vector3(...e).multiplyScalar(EXIT_MM))]
   }, [exploded, c])
   const first = useRef(true)
+  const lastSig = useRef('')
   const glow = useMemo(() => new THREE.Color(), [])
+  const onVisualReady = useMemo(() => () => { lastSig.current = '' }, [])
 
   useFrame((_, dt) => {
     const g = group.current
@@ -156,11 +176,22 @@ function Slot({ d, c }: { d: Device; c: Component }) {
     const target = partId || ghost ? home : away
     if (first.current) g.position.copy(target)
     first.current = false
-    const lerpFactor = reducedMotion() ? 1 : 1 - Math.exp(-7 * dt)
-    g.position.lerp(target, lerpFactor)
+    const distSq = g.position.distanceToSquared(target)
+    if (distSq > 1e-6) {
+      const lerpFactor = reducedMotion() ? 1 : 1 - Math.exp(-7 * dt)
+      g.position.lerp(target, lerpFactor)
+      if (g.position.distanceToSquared(target) <= 1e-6) g.position.copy(target)
+    } else if (distSq > 0) {
+      g.position.copy(target)
+    }
     const fade = partId ? 1 : ghost ? 0.2 : Math.max(0, 1 - g.position.distanceTo(home) / EXIT_MM) ** 2
     g.visible = fade > 0.01
     const heat = heatNow()
+    const screen = screenGlow()
+    const sig = slotVisualSignature({ fade, ghost, selected, hover, heat, screen })
+    if (sig === lastSig.current) return
+    lastSig.current = sig
+    if (!g.visible) return
     g.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
       const m = o.material as THREE.MeshStandardMaterial
@@ -170,9 +201,9 @@ function Slot({ d, c }: { d: Device; c: Component }) {
       m.opacity = opacity
       m.wireframe = ghost
       m.depthWrite = fade > 0.9
-      if (o.userData.screen && screenGlow() > 0) {
+      if (o.userData.screen && screen > 0) {
         m.emissive.set('#3d7bff')
-        m.emissiveIntensity = screenGlow() * 1.4
+        m.emissiveIntensity = screen * 1.4
       } else if (selected || hover) {
         m.emissive.set(selected ? '#2fb4ff' : '#ffffff')
         m.emissiveIntensity = selected ? 0.3 : 0.12
@@ -202,7 +233,7 @@ function Slot({ d, c }: { d: Device; c: Component }) {
         document.body.style.cursor = ''
       }}
     >
-      <ComponentVisual c={c} tint={tint} />
+      <ComponentVisual c={c} tint={tint} onReady={onVisualReady} />
     </group>
   )
 }
@@ -333,12 +364,14 @@ export default function LabScene({ device }: { device: Device }) {
       onPointerMissed={() => select(null)}
     >
       <Lights />
-      <Rig>
-        {device.components.map((c) => (
-          <Slot key={c.id} d={device} c={c} />
-        ))}
-        <Effects d={device} />
-      </Rig>
+      <Suspense fallback={null}>
+        <Rig>
+          {device.components.map((c) => (
+            <Slot key={c.id} d={device} c={c} />
+          ))}
+          <Effects d={device} />
+        </Rig>
+      </Suspense>
       <CameraRig />
     </Canvas>
   )
