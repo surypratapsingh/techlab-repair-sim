@@ -900,6 +900,15 @@ summary {
     align-items: center;
   }
 
+  .seg a,
+  .links .link,
+  .topbar .level,
+  .topbar .logo,
+  summary,
+  .info .link {
+    min-width: 44px;
+  }
+
   summary {
     cursor: pointer;
     padding: 0.4rem 0;

@@ -35,8 +35,12 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
 const loadAvailable = async (): Promise<Device[]> =>
   Promise.all((await loadIndex()).filter((d) => d.available).map((d) => loadDevice(d.id)))
 
-function Status({ error }: { error?: string }) {
-  return <p className={error ? 'error' : 'loading'}>{error ?? 'Loading…'}</p>
+export function Status({ error }: { error?: string }) {
+  return (
+    <main className="page" role={error ? 'alert' : 'status'} aria-live={error ? undefined : 'polite'}>
+      <p className={error ? 'error' : 'loading'}>{error ?? 'Loading…'}</p>
+    </main>
+  )
 }
 
 export function Landing() {

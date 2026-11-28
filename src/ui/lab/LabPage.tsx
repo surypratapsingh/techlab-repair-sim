@@ -82,9 +82,33 @@ export default function LabPage({ deviceId, mode, caseId }: { deviceId: string; 
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  if (error) return <p className="error">{error}</p>
-  if (!device) return <p className="loading">Loading device…</p>
-  if (mode === 'repair' && !device.cases.some((k) => k.id === caseId)) return <p className="error">Unknown repair case.</p>
+  if (error) {
+    return (
+      <main className="page" role="alert">
+        <p className="error">{error}</p>
+        <p className="cta">
+          <a className="btn" href="#/devices">Back to devices</a>
+        </p>
+      </main>
+    )
+  }
+  if (!device) {
+    return (
+      <main className="page" role="status" aria-live="polite">
+        <p className="loading">Loading device…</p>
+      </main>
+    )
+  }
+  if (mode === 'repair' && !device.cases.some((k) => k.id === caseId)) {
+    return (
+      <main className="page" role="alert">
+        <p className="error">Unknown repair case.</p>
+        <p className="cta">
+          <a className="btn" href="#/repair">Back to cases</a>
+        </p>
+      </main>
+    )
+  }
   if (!ready) return null
 
   return (

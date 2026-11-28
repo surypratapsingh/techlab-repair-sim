@@ -56,6 +56,7 @@ describe('touch targets accessibility (WCAG 2.5.5 / 2.5.8)', () => {
     expect(coarseBlock).toContain('summary')
     expect(coarseBlock).toContain('.info .link')
     expect(coarseBlock).toMatch(/\.topbar \.level,\s*\.topbar \.logo,\s*summary,\s*\.info \.link\s*\{[^}]*min-height:\s*44px/)
+    expect(coarseBlock).toMatch(/\.seg a,\s*\.links \.link,\s*\.topbar \.level,\s*\.topbar \.logo,\s*summary,\s*\.info \.link\s*\{[^}]*min-width:\s*44px/)
     expect(coarseBlock).toContain('padding: 0.4rem 0')
   })
 })

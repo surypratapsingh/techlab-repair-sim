@@ -274,6 +274,27 @@ describe('handleLabKeyDown', () => {
     expect(useLab.getState().repair?.flagged).toEqual(['battery'])
   })
 
+  it('blocks all lab shortcuts ([, ], R, B, I, Escape) while CaseResult modal is open (repair.done)', () => {
+    useLab.getState().open(s23u, 'repair', 's23u-001')
+    useLab.getState().select('back-cover')
+    useLab.setState({
+      repair: {
+        startedAt: Date.now() - 30000,
+        flagged: ['battery'],
+        done: { total: 100, diagnosis: 100, repair: 100, parts: 100, time: 100, xp: 100 },
+      },
+    })
+
+    expect(handleLabKeyDown({ key: ']' })).toBe(false)
+    expect(handleLabKeyDown({ key: '[' })).toBe(false)
+    expect(handleLabKeyDown({ key: 'r' })).toBe(false)
+    expect(handleLabKeyDown({ key: 'b' })).toBe(false)
+    expect(handleLabKeyDown({ key: 'i' })).toBe(false)
+    expect(handleLabKeyDown({ key: 'Escape' })).toBe(false)
+    expect(useLab.getState().selected).toBe('back-cover')
+    expect(useLab.getState().state?.slots['back-cover']).toBe('back-cover')
+  })
+
   it('prefers healthy compatible spare over damaged part on bench when pressing I', () => {
     useLab.getState().open(s23u, 'repair', 's23u-001')
     useLab.getState().remove('back-cover')

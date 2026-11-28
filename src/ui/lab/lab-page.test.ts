@@ -286,19 +286,24 @@ describe('LabPage and WebGL fallback (LabPage.tsx)', () => {
     it('renders loading state while device data is fetching', () => {
       mockLoadResult = { data: undefined, error: null }
       const html = renderToString(React.createElement(LabPage, { deviceId: 'test-phone', mode: 'explore', caseId: null }))
+      expect(html).toContain('<main class="page" role="status"')
       expect(html).toContain('<p class="loading">Loading device…</p>')
     })
 
     it('renders error state when device loading encounters an error', () => {
       mockLoadResult = { data: undefined, error: 'Device not found on server' }
       const html = renderToString(React.createElement(LabPage, { deviceId: 'missing', mode: 'explore', caseId: null }))
+      expect(html).toContain('<main class="page" role="alert"')
       expect(html).toContain('<p class="error">Device not found on server</p>')
+      expect(html).toContain('href="#/devices"')
     })
 
     it('renders error state when repair mode has unknown caseId', () => {
       mockLoadResult = { data: testDevice, error: null }
       const html = renderToString(React.createElement(LabPage, { deviceId: 'test-phone', mode: 'repair', caseId: 'non-existent-case' }))
+      expect(html).toContain('<main class="page" role="alert"')
       expect(html).toContain('<p class="error">Unknown repair case.</p>')
+      expect(html).toContain('href="#/repair"')
     })
 
     it('returns empty string/null when device is loaded but store is not yet ready', () => {

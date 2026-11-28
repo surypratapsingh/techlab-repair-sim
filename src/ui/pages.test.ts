@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import React from 'react'
-import { CasesView, DevicesProgress, errorMessage, Landing, LibraryView, loadState, ProgressPage } from './pages'
+import { CasesView, DevicesProgress, errorMessage, Landing, LibraryView, loadState, ProgressPage, Status } from './pages'
 import type { Device, DeviceSummary } from '../engine/types'
 import { useProgress } from '../store/progress'
 
@@ -201,6 +201,15 @@ describe('UI content pages (pages.tsx)', () => {
       expect(await loadState(() => Promise.reject(new Error('boom')))).toEqual({ error: 'boom' })
       expect(await loadState(() => Promise.reject('plain'))).toEqual({ error: 'plain' })
       expect(await loadState(() => Promise.reject({ message: 'obj' }))).toEqual({ error: 'obj' })
+    })
+    it('Status renders main landmark with role="status" while loading and role="alert" on error', () => {
+      const loadingHtml = renderToString(React.createElement(Status, {}))
+      expect(loadingHtml).toContain('<main class="page" role="status"')
+      expect(loadingHtml).toContain('Loading…')
+
+      const errorHtml = renderToString(React.createElement(Status, { error: 'Network down' }))
+      expect(errorHtml).toContain('<main class="page" role="alert"')
+      expect(errorHtml).toContain('Network down')
     })
   })
 })

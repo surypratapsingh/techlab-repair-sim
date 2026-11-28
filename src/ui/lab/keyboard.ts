@@ -25,8 +25,8 @@ export function handleLabKeyDown(e: KeyContext): boolean {
     return false
   }
 
-  const { device, state, mode, selected, select, remove, install, power, flag, runDevice } = useLab.getState()
-  if (!device || !state) return false
+  const { device, state, mode, selected, repair, select, remove, install, power, flag, runDevice } = useLab.getState()
+  if (!device || !state || repair?.done) return false
 
   const outerFirst = [...device.components].sort((a, b) => b.layer - a.layer)
 
@@ -63,8 +63,7 @@ export function handleLabKeyDown(e: KeyContext): boolean {
   }
 
   if (e.key === 'm' || e.key === 'M') {
-    const done = !!useLab.getState().repair?.done
-    if (mode === 'repair' && !done && selected && state.slots[selected]) {
+    if (mode === 'repair' && selected && state.slots[selected]) {
       e.preventDefault?.()
       flag(selected)
       return true
@@ -93,8 +92,6 @@ export function handleLabKeyDown(e: KeyContext): boolean {
   }
 
   if (e.key === 't' || e.key === 'T') {
-    const done = !!useLab.getState().repair?.done
-    if (done) return false
     e.preventDefault?.()
     runDevice()
     return true
