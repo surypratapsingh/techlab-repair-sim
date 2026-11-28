@@ -84,7 +84,7 @@ vi.mock('../audio/sound', () => {
   }
 })
 
-import App, { go, SoundToggle } from './App'
+import App, { go, SoundToggle, titleForPath } from './App'
 import { useProgress } from '../store/progress'
 
 describe('App navigation, routing, and chrome (src/ui/App.tsx)', () => {
@@ -131,7 +131,8 @@ describe('App navigation, routing, and chrome (src/ui/App.tsx)', () => {
       expect(html).toContain('aria-label="TechLab home"')
       expect(html).toContain('href="#/"')
 
-      // Nav items
+      // Nav landmark and items
+      expect(html).toContain('<nav aria-label="Primary">')
       expect(html).toContain('href="#/devices"')
       expect(html).toContain('Explore')
       expect(html).toContain('href="#/repair"')
@@ -146,9 +147,19 @@ describe('App navigation, routing, and chrome (src/ui/App.tsx)', () => {
 
       // Level and XP indicator (150 XP is Level 2)
       expect(html).toContain('title="150 XP"')
+      expect(html).toContain('aria-label="Level 2, 150 XP, view progress"')
       expect(html).toMatch(/Lv\s*(?:<!-- -->)?2/)
       expect(html).toContain('150<!-- --> XP')
       expect(html).toContain('class="level"')
+    })
+
+    it('computes distinct document titles per route', () => {
+      expect(titleForPath('/')).toBe('TechLab — Open. Explore. Repair. Experiment.')
+      expect(titleForPath('/devices')).toBe('Devices — TechLab')
+      expect(titleForPath('/devices?sandbox')).toBe('Sandbox — TechLab')
+      expect(titleForPath('/repair')).toBe('Repair cases — TechLab')
+      expect(titleForPath('/progress')).toBe('Progress — TechLab')
+      expect(titleForPath('/lab/galaxy-s23-ultra/explore')).toBe('Lab — TechLab')
     })
 
     it('renders achievement toast when lastUnlock is active', () => {

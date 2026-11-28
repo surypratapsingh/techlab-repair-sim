@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import React from 'react'
-import { errorMessage, Landing, loadState, ProgressPage } from './pages'
+import { CasesView, DevicesProgress, errorMessage, Landing, LibraryView, loadState, ProgressPage } from './pages'
+import type { Device, DeviceSummary } from '../engine/types'
 import { useProgress } from '../store/progress'
 
 vi.mock('../store/progress', () => {
@@ -98,6 +99,92 @@ describe('UI content pages (pages.tsx)', () => {
       expect(html).toContain('Reset progress')
       expect(html).toContain('aria-label="Reset all saved progress in this browser"')
       expect(html).toContain('btn danger')
+    })
+
+    it('renders DevicesProgress error message instead of silently hiding load failures', () => {
+      const html = renderToString(
+        React.createElement(DevicesProgress, {
+          error: 'Could not load devices',
+          discovered: {},
+          cases: {},
+        }),
+      )
+      expect(html).toContain('class="error"')
+      expect(html).toContain('Could not load devices')
+    })
+  })
+
+  describe('LibraryView and CasesView accessibility & dynamic labels', () => {
+    it('renders LibraryView with resolved course device name and unique Explore/Sandbox aria-labels', () => {
+      const summary: DeviceSummary[] = [
+        {
+          id: 'galaxy-s23-ultra',
+          name: 'Samsung Galaxy S23 Ultra',
+          brand: 'Samsung',
+          category: 'phone',
+          available: true,
+          summary: 'Flagship phone',
+        },
+        {
+          id: 'tablet-soon',
+          name: 'Upcoming Tablet',
+          brand: 'Acme',
+          category: 'phone',
+          available: false,
+          summary: 'Coming soon',
+        },
+      ]
+      const html = renderToString(
+        React.createElement(LibraryView, {
+          data: summary,
+          mode: 'explore',
+          coursesProgress: { 'phone-battery-safety': 2 },
+        }),
+      )
+      expect(html).toMatch(/Device:\s*(?:<!-- -->)?Samsung Galaxy S23 Ultra/)
+      expect(html).toContain('aria-label="Continue course: Phone battery safety"')
+      expect(html).toContain('aria-label="Explore Samsung Galaxy S23 Ultra"')
+      expect(html).toContain('aria-label="Sandbox Samsung Galaxy S23 Ultra"')
+    })
+
+    it('renders CasesView with unique case action aria-labels and aria-hidden streak icon', () => {
+      const device = {
+        id: 'galaxy-s23-ultra',
+        name: 'Samsung Galaxy S23 Ultra',
+        brand: 'Samsung',
+        category: 'phone',
+        year: 2023,
+        dimensionsMm: [78, 163, 8.9],
+        verification: { status: 'draft' },
+        sources: [],
+        components: [],
+        spares: [],
+        cases: [
+          {
+            id: 's23u-001',
+            title: 'No power after drop',
+            level: 'beginner',
+            brief: 'Won’t turn on.',
+            symptoms: ['No boot'],
+            setup: {},
+            spares: [],
+            culprit: 'battery',
+            targetSeconds: 180,
+            explanation: 'Loose connector.',
+          },
+        ],
+      } as unknown as Device
+      const html = renderToString(
+        React.createElement(CasesView, {
+          data: [device],
+          best: { 's23u-001': 92 },
+          dailyScores: { '2026-11-28': 90 },
+          todayStr: '2026-11-28',
+        }),
+      )
+      expect(html).toContain('<span aria-hidden="true">🔥</span>')
+      expect(html).toContain('aria-label="Replay daily challenge: No power after drop"')
+      expect(html).toContain('aria-label="Replay repair case: No power after drop"')
     })
   })
 

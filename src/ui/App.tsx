@@ -13,6 +13,16 @@ const useHash = () => useSyncExternalStore(subscribe, () => location.hash, () =>
 
 export const go = (path: string) => (location.hash = path)
 
+export function titleForPath(path: string): string {
+  const clean = path.split('?')[0]
+  if (clean === '/devices') return path.includes('?sandbox') ? 'Sandbox — TechLab' : 'Devices — TechLab'
+  if (clean === '/repair') return 'Repair cases — TechLab'
+  if (clean === '/progress') return 'Progress — TechLab'
+  if (clean.startsWith('/lab/')) return 'Lab — TechLab'
+  if (clean.startsWith('/render/')) return 'Render — TechLab'
+  return 'TechLab — Open. Explore. Repair. Experiment.'
+}
+
 export function SoundToggle() {
   const [enabled, setEnabled] = useState(isSoundEnabled)
   useEffect(() => subscribeSound(setEnabled), [])
@@ -44,7 +54,7 @@ function TopBar({ path }: { path: string }) {
       <a href="#/" className="logo" aria-label="TechLab home">
         TECH<span>LAB</span>
       </a>
-      <nav>
+      <nav aria-label="Primary">
         {nav.map(([href, label]) => (
           <a key={href} href={href} aria-current={path === href.slice(1) ? 'page' : undefined}>
             {label}
@@ -52,7 +62,7 @@ function TopBar({ path }: { path: string }) {
         ))}
       </nav>
       <SoundToggle />
-      <a href="#/progress" className="level" title={`${xp} XP`}>
+      <a href="#/progress" className="level" title={`${xp} XP`} aria-label={`Level ${level}, ${xp} XP, view progress`}>
         Lv {level} <small>{xp} XP</small>
       </a>
     </header>
@@ -77,6 +87,9 @@ function UnlockToast() {
 
 export default function App() {
   const path = useHash().slice(1) || '/'
+  useEffect(() => {
+    if (typeof document !== 'undefined') document.title = titleForPath(path)
+  }, [path])
   const [, route, ...rest] = path.split('?')[0].split('/')
   let page
   if (route === 'lab' && rest[0] && ['explore', 'sandbox', 'repair'].includes(rest[1]))

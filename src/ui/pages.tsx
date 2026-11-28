@@ -79,6 +79,18 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
   const { data, error } = useLoad(loadIndex, [])
   const coursesProgress = useProgress((s) => s.courses)
   if (!data) return <Status error={error} />
+  return <LibraryView data={data} mode={mode} coursesProgress={coursesProgress} />
+}
+
+export function LibraryView({
+  data,
+  mode,
+  coursesProgress,
+}: {
+  data: DeviceSummary[]
+  mode: 'explore' | 'sandbox'
+  coursesProgress: Record<string, number>
+}) {
   const groups = Object.entries(CATEGORY).map(([cat, label]) => [label, data.filter((d) => d.category === cat)] as const)
   return (
     <main className="page">
@@ -90,6 +102,8 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
             {COURSES.map((course) => {
               const completedSteps = coursesProgress[course.id] ?? 0
               const isDone = completedSteps >= course.steps.length
+              const deviceName = data.find((d) => d.id === course.deviceId)?.name ?? course.deviceId
+              const actionLabel = isDone ? 'Review course' : completedSteps > 0 ? 'Continue course' : 'Start course'
               return (
                 <article key={course.id} className="card course-card">
                   <div className="course-meta">
@@ -100,15 +114,16 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
                   </div>
                   <h4>{course.title}</h4>
                   <small>
-                    Device: Galaxy S23 Ultra · {course.steps.length} guided steps
+                    Device: {deviceName} · {course.steps.length} guided steps
                   </small>
                   <p>{course.description}</p>
                   <div className="row">
                     <a
                       className="btn primary"
+                      aria-label={`${actionLabel}: ${course.title}`}
                       href={`#/lab/${course.deviceId}/explore?course=${course.id}`}
                     >
-                      {isDone ? 'Review course' : completedSteps > 0 ? 'Continue course' : 'Start course'}
+                      {actionLabel}
                     </a>
                     {isDone && <span className="tag good">+50 XP earned</span>}
                   </div>
@@ -130,10 +145,18 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
                   <p>{d.summary}</p>
                   {d.available ? (
                     <div className="row">
-                      <a className={`btn ${mode === 'explore' ? 'primary' : ''}`} href={`#/lab/${d.id}/explore`}>
+                      <a
+                        className={`btn ${mode === 'explore' ? 'primary' : ''}`}
+                        aria-label={`Explore ${d.name}`}
+                        href={`#/lab/${d.id}/explore`}
+                      >
                         Explore
                       </a>
-                      <a className={`btn ${mode === 'sandbox' ? 'primary' : ''}`} href={`#/lab/${d.id}/sandbox`}>
+                      <a
+                        className={`btn ${mode === 'sandbox' ? 'primary' : ''}`}
+                        aria-label={`Sandbox ${d.name}`}
+                        href={`#/lab/${d.id}/sandbox`}
+                      >
                         Sandbox
                       </a>
                     </div>
@@ -155,8 +178,21 @@ export function Cases() {
   const best = useProgress((s) => s.cases)
   const dailyScores = useProgress((s) => s.daily)
   if (!data) return <Status error={error} />
+  return <CasesView data={data} best={best} dailyScores={dailyScores} />
+}
+
+export function CasesView({
+  data,
+  best,
+  dailyScores,
+  todayStr = getLocalDateString(),
+}: {
+  data: Device[]
+  best: Record<string, number>
+  dailyScores: Record<string, number>
+  todayStr?: string
+}) {
   const allCases = data.flatMap((d) => d.cases.map((k) => ({ d, k })))
-  const todayStr = getLocalDateString()
   const daily = pickDailyCase(allCases, todayStr)
   const todayDailyScore = dailyScores[todayStr]
   const currentStreak = calculateStreak(dailyScores, todayStr)
@@ -169,7 +205,9 @@ export function Cases() {
           <article className="card daily-card">
             <div className="daily-meta">
               <span className="tag highlight">Today · {todayStr}</span>
-              <span className="streak-badge">🔥 {currentStreak} day streak</span>
+              <span className="streak-badge">
+                <span aria-hidden="true">🔥</span> {currentStreak} day streak
+              </span>
             </div>
             <h4>{daily.k.title}</h4>
             <small>
@@ -177,7 +215,11 @@ export function Cases() {
             </small>
             <p>{daily.k.brief}</p>
             <div className="row">
-              <a className="btn primary" href={`#/lab/${daily.d.id}/repair/${daily.k.id}?daily=1`}>
+              <a
+                className="btn primary"
+                aria-label={`${todayDailyScore !== undefined ? 'Replay' : 'Play'} daily challenge: ${daily.k.title}`}
+                href={`#/lab/${daily.d.id}/repair/${daily.k.id}?daily=1`}
+              >
                 {todayDailyScore !== undefined ? 'Replay daily' : 'Play daily'}
               </a>
               {todayDailyScore !== undefined && <span className="tag good">Best {todayDailyScore}/100</span>}
@@ -199,7 +241,11 @@ export function Cases() {
                   <h4>{k.title}</h4>
                   <p>{k.brief}</p>
                   <div className="row">
-                    <a className="btn primary" href={`#/lab/${d.id}/repair/${k.id}`}>
+                    <a
+                      className="btn primary"
+                      aria-label={`${best[k.id] !== undefined ? 'Replay' : 'Start'} repair case: ${k.title}`}
+                      href={`#/lab/${d.id}/repair/${k.id}`}
+                    >
                       {best[k.id] !== undefined ? 'Replay' : 'Start'}
                     </a>
                     {best[k.id] !== undefined && <span className="tag good">Best {best[k.id]}/100</span>}
@@ -214,9 +260,34 @@ export function Cases() {
   )
 }
 
+export function DevicesProgress({
+  data,
+  error,
+  discovered,
+  cases,
+}: {
+  data?: Device[]
+  error?: string
+  discovered: Record<string, string[]>
+  cases: Record<string, number>
+}) {
+  if (error) return <p className="error">{error}</p>
+  if (!data) return <p className="muted">Loading devices…</p>
+  return (
+    <ul className="plain">
+      {data.map((d) => (
+        <li key={d.id}>
+          {d.name}: {discovered[d.id]?.length ?? 0}/{d.components.length} components discovered ·{' '}
+          {d.cases.filter((k) => cases[k.id] !== undefined).length}/{d.cases.length} cases solved
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function ProgressPage() {
   const p = useProgress()
-  const { data } = useLoad(loadAvailable, [])
+  const { data, error } = useLoad(loadAvailable, [])
   const level = levelFor(p.xp)
   const from = xpForLevel(level)
   const to = xpForLevel(level + 1)
@@ -240,7 +311,12 @@ export function ProgressPage() {
         </div>
         <small>
           {p.xp} XP · {to - p.xp} XP to level {level + 1}
-          {p.dailyStreak > 0 && ` · 🔥 ${p.dailyStreak} day streak`}
+          {p.dailyStreak > 0 && (
+            <>
+              {' '}
+              · <span aria-hidden="true">🔥</span> {p.dailyStreak} day streak
+            </>
+          )}
         </small>
       </section>
       <h3>Achievements</h3>
@@ -260,20 +336,13 @@ export function ProgressPage() {
           const done = completed >= c.steps.length
           return (
             <li key={c.id}>
-              {c.title}: {done ? 'Completed (5/5 steps) ✓' : `${completed}/${c.steps.length} steps completed`}
+              {c.title}: {done ? `Completed (${c.steps.length}/${c.steps.length} steps) ✓` : `${completed}/${c.steps.length} steps completed`}
             </li>
           )
         })}
       </ul>
       <h3>Devices</h3>
-      <ul className="plain">
-        {data?.map((d) => (
-          <li key={d.id}>
-            {d.name}: {p.discovered[d.id]?.length ?? 0}/{d.components.length} components discovered ·{' '}
-            {d.cases.filter((k) => p.cases[k.id] !== undefined).length}/{d.cases.length} cases solved
-          </li>
-        ))}
-      </ul>
+      <DevicesProgress data={data} error={error} discovered={p.discovered} cases={p.cases} />
       <button
         className="btn danger"
         aria-label="Reset all saved progress in this browser"

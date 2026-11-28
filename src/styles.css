@@ -303,7 +303,7 @@ ul.plain {
   margin: 0;
 }
 .card.soon {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .card.daily-card {
   border-color: var(--accent);
