@@ -109,10 +109,13 @@ export function ComponentVisual({ c, tint, onReady }: { c: Component; tint?: str
 
   useEffect(() => {
     if (!c.gltf) {
+      setModel(null)
       setFailed(true)
       onReady?.()
       return
     }
+    setFailed(false)
+    setModel(null)
     let active = true
     const loader = new GLTFLoader()
     const url = resolveGltfUrl(c.gltf, import.meta.env.BASE_URL)
@@ -304,15 +307,29 @@ function Effects({ d }: { d: Device }) {
   )
 }
 
+/** Shake amplitude during short-circuit or thermal-shutdown runs; 0 when idle or reduced motion is enabled. */
+export function rigShakeAmp(
+  run: { result: { outcome: string }; t0: number } | null,
+  now: number,
+  noMotion: boolean,
+): number {
+  if (noMotion || !run) return 0
+  const bad = run.result.outcome === 'short-circuit' || run.result.outcome === 'thermal-shutdown'
+  if (!bad) return 0
+  const t = Math.min(1, (now - run.t0) / RUN_MS)
+  return t > 0.35 && t < 0.85 ? 0.04 : 0
+}
+
 /** Shakes the device while it overheats or shorts. Skipped when prefers-reduced-motion is set. */
 function Rig({ children }: { children: ReactNode }) {
   const g = useRef<THREE.Group>(null!)
   useFrame(() => {
-    const run = useLab.getState().run
-    const t = runProgress()
-    const bad = run && (run.result.outcome === 'short-circuit' || run.result.outcome === 'thermal-shutdown')
-    const amp = !reducedMotion() && bad && t !== null && t > 0.35 && t < 0.85 ? 0.04 : 0
-    g.current.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, 0)
+    const amp = rigShakeAmp(useLab.getState().run, performance.now(), reducedMotion())
+    if (amp > 0) {
+      g.current.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, 0)
+    } else if (g.current.position.x !== 0 || g.current.position.y !== 0) {
+      g.current.position.set(0, 0, 0)
+    }
   })
   return (
     <group ref={g} scale={MM}>

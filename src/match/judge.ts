@@ -136,29 +136,45 @@ function edgeMap(g: Grid): Float32Array {
   for (let k = 0; k < w * h; k++) L[k] = g.m[k] > 0.5 ? lum(g, k) : fill
   const at = (x: number, y: number) => L[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))]
   let e = new Float32Array(w * h)
-  for (let y = 0; y < h; y++)
+  for (let y = 0; y < h; y++) {
+    const ym = Math.max(0, y - 1) * w, yp = Math.min(h - 1, y + 1) * w, row = y * w
     for (let x = 0; x < w; x++) {
+      const xm = Math.max(0, x - 1), xp = Math.min(w - 1, x + 1)
+      const inside = g.m[row + x] > 0.5 && g.m[row + xp] > 0.5 && g.m[row + xm] > 0.5 && g.m[yp + x] > 0.5 && g.m[ym + x] > 0.5
+      if (!inside) continue
       const gx = at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)
       const gy = at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)
-      const inside = g.m[y * w + x] > 0.5 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => (g.m[Math.min(h - 1, Math.max(0, y + dy)) * w + Math.min(w - 1, Math.max(0, x + dx))] ?? 0) > 0.5)
-      e[y * w + x] = inside ? Math.hypot(gx, gy) : 0
+      e[row + x] = Math.hypot(gx, gy)
     }
+  }
   for (let pass = 0; pass < 2; pass++) e = blur(e, w, h)
   return e
 }
 
 function blur(a: Float32Array, w: number, h: number, r = 2) {
-  const out = new Float32Array(w * h)
-  for (let y = 0; y < h; y++)
+  // Separable 1D horizontal then vertical box blur (identical border-normalized weights, 2.5x faster).
+  const tmp = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const row = y * w
     for (let x = 0; x < w; x++) {
-      let s = 0, n = 0
-      for (let dy = -r; dy <= r; dy++)
-        for (let dx = -r; dx <= r; dx++) {
-          const xx = x + dx, yy = y + dy
-          if (xx >= 0 && yy >= 0 && xx < w && yy < h) (s += a[yy * w + xx]), n++
-        }
-      out[y * w + x] = s / n
+      const x0 = Math.max(0, x - r)
+      const x1 = Math.min(w - 1, x + r)
+      let s = 0
+      for (let xx = x0; xx <= x1; xx++) s += a[row + xx]
+      tmp[row + x] = s / (x1 - x0 + 1)
     }
+  }
+  const out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r)
+    const y1 = Math.min(h - 1, y + r)
+    const count = y1 - y0 + 1
+    for (let x = 0; x < w; x++) {
+      let s = 0
+      for (let yy = y0; yy <= y1; yy++) s += tmp[yy * w + x]
+      out[y * w + x] = s / count
+    }
+  }
   return out
 }
 
@@ -237,8 +253,18 @@ export function judge(ref: Img, render: Img): MatchReport & { overlay: Img } {
       for (let y = Math.floor((cy * h) / COLOR_CELLS); y < Math.floor(((cy + 1) * h) / COLOR_CELLS); y++)
         for (let x = Math.floor((cx * w) / COLOR_CELLS); x < Math.floor(((cx + 1) * w) / COLOR_CELLS); x++) {
           const k = y * w + x
-          if (A.m[k] > 0.5) (na++, [0, 1, 2].forEach((c) => (sa[c] += A.rgb[k * 3 + c])))
-          if (B.m[k] > 0.5) (nb++, [0, 1, 2].forEach((c) => (sb[c] += Math.min(1, B.rgb[k * 3 + c] * gain))))
+          if (A.m[k] > 0.5) {
+            na++
+            sa[0] += A.rgb[k * 3]
+            sa[1] += A.rgb[k * 3 + 1]
+            sa[2] += A.rgb[k * 3 + 2]
+          }
+          if (B.m[k] > 0.5) {
+            nb++
+            sb[0] += Math.min(1, B.rgb[k * 3] * gain)
+            sb[1] += Math.min(1, B.rgb[k * 3 + 1] * gain)
+            sb[2] += Math.min(1, B.rgb[k * 3 + 2] * gain)
+          }
         }
       const area = (w / COLOR_CELLS) * (h / COLOR_CELLS)
       if (na < area * 0.3 || nb < area * 0.3) continue

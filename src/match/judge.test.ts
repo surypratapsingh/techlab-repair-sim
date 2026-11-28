@@ -47,4 +47,18 @@ describe('Match Score Judge', () => {
     expect(r.sub.color).toBeLessThan(0.7)
     expect(r.regions[0].hints.join(' ')).toMatch(/darker|colour/)
   })
+
+  it('returns zero score with clear hint when reference or render has no foreground object', () => {
+    const blankRef = draw([], false, 40, 40)
+    const solidRen = draw([[5, 5, 20, 20, [60, 70, 90]]], true, 40, 40)
+    const noRef = judge(blankRef, solidRen)
+    expect(noRef.score).toBe(0)
+    expect(noRef.regions[0].hints).toContain('no object found in the reference photo')
+
+    const validRef = draw([[5, 5, 20, 20, [60, 70, 90]]], false, 40, 40)
+    const blankRen = draw([], true, 40, 40)
+    const noRen = judge(validRef, blankRen)
+    expect(noRen.score).toBe(0)
+    expect(noRen.regions[0].hints).toContain('render is empty')
+  })
 })

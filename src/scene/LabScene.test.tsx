@@ -5,7 +5,7 @@ import type { Device } from '../engine/types'
 import { RUN_MS } from '../store/lab'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isEffectActive, Lights, reducedMotion, SCENE_VIEWS, slotPos, slotVisualSignature, SPARK_MS } from './LabScene'
+import { isEffectActive, Lights, reducedMotion, rigShakeAmp, SCENE_VIEWS, slotPos, slotVisualSignature, SPARK_MS } from './LabScene'
 
 const mockDevice: Device = {
   id: 'test-device',
@@ -219,6 +219,21 @@ describe('LabScene scene calculations and lighting (src/scene/LabScene.tsx)', ()
     it('wraps 3D Rig inside Suspense fallback={null} so async textures do not blank Canvas', () => {
       const src = readFileSync(join(__dirname, 'LabScene.tsx'), 'utf8')
       expect(src).toMatch(/<Suspense\s+fallback=\{null\}>[\s\S]*?<Rig>/)
+    })
+  })
+
+  describe('rigShakeAmp idle and reduced-motion skip', () => {
+    it('returns 0 when idle, booting cleanly, outside active window, or when reducedMotion is true', () => {
+      expect(rigShakeAmp(null, 1000, false)).toBe(0)
+      expect(rigShakeAmp({ result: { outcome: 'boots' }, t0: 0 }, RUN_MS * 0.5, false)).toBe(0)
+      expect(rigShakeAmp({ result: { outcome: 'short-circuit' }, t0: 0 }, RUN_MS * 0.2, false)).toBe(0)
+      expect(rigShakeAmp({ result: { outcome: 'short-circuit' }, t0: 0 }, RUN_MS * 0.9, false)).toBe(0)
+      expect(rigShakeAmp({ result: { outcome: 'short-circuit' }, t0: 0 }, RUN_MS * 0.5, true)).toBe(0)
+    })
+
+    it('returns 0.04 during active window of short-circuit or thermal-shutdown runs', () => {
+      expect(rigShakeAmp({ result: { outcome: 'short-circuit' }, t0: 100 }, 100 + RUN_MS * 0.5, false)).toBe(0.04)
+      expect(rigShakeAmp({ result: { outcome: 'thermal-shutdown' }, t0: 100 }, 100 + RUN_MS * 0.5, false)).toBe(0.04)
     })
   })
 })
