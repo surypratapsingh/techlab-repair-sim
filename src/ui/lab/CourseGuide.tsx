@@ -14,13 +14,14 @@ export function CourseGuide({ courseId }: { courseId: string }) {
 
   const currentStep = course ? course.steps[completedSteps] : null
   const isFinished = !!course && completedSteps >= course.steps.length
+  const wrongDevice = !!course && !!device && device.id !== course.deviceId
 
   useEffect(() => {
-    if (!course || !currentStep || !state || !device) return
+    if (!course || !currentStep || !state || !device || wrongDevice) return
     if (currentStep.check({ state, selected, device })) {
-      advanceCourse(course.id, completedSteps + 1)
+      advanceCourse(course.id, completedSteps + 1, course.steps.length)
     }
-  }, [course, currentStep, state, selected, device, completedSteps, advanceCourse])
+  }, [course, currentStep, state, selected, device, wrongDevice, completedSteps, advanceCourse])
 
   if (!course) return null
 
@@ -29,11 +30,24 @@ export function CourseGuide({ courseId }: { courseId: string }) {
       <div className="course-guide-header">
         <span className="tag highlight">Course</span>
         <span className="course-step-count">
-          {isFinished ? 'Completed' : `Step ${completedSteps + 1} of ${course.steps.length}`}
+          {wrongDevice ? 'Wrong device' : isFinished ? 'Completed' : `Step ${completedSteps + 1} of ${course.steps.length}`}
         </span>
       </div>
       <h4>{course.title}</h4>
-      {isFinished ? (
+      {wrongDevice ? (
+        <div className="course-done-msg">
+          <p className="course-desc">
+            This course uses a different device ({course.deviceId}) than the one currently open.
+          </p>
+          <a
+            className="btn primary"
+            aria-label={`Open ${course.title} on the target device`}
+            href={`#/lab/${course.deviceId}/explore?course=${course.id}`}
+          >
+            Switch to course device
+          </a>
+        </div>
+      ) : isFinished ? (
         <div className="course-done-msg">
           <p className="good-text">🎉 Course complete! (+50 XP)</p>
           <p className="course-desc">

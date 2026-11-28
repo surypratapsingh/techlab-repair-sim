@@ -8,6 +8,20 @@ import { useLab } from '../../store/lab'
 import { useProgress } from '../../store/progress'
 import type { Device } from '../../engine/types'
 
+vi.mock('../../store/lab', () => {
+  let mockLabState: any = {
+    device: null,
+    state: null,
+    selected: null,
+  }
+  const hook: any = (selector?: (s: any) => any) => (selector ? selector(mockLabState) : mockLabState)
+  hook.getState = () => mockLabState
+  hook.setState = (patch: any) => {
+    mockLabState = { ...mockLabState, ...patch }
+  }
+  return { useLab: hook }
+})
+
 vi.mock('../../store/progress', () => {
   let mockState: any = {
     xp: 0,
@@ -73,6 +87,17 @@ describe('CourseGuide UI and accessibility (CourseGuide.tsx)', () => {
   it('renders nothing when an unknown courseId is provided', () => {
     const html = renderToString(React.createElement(CourseGuide, { courseId: 'non-existent-course' }))
     expect(html).toBe('')
+  })
+
+  it('renders a switch-device prompt when open device does not match course deviceId', () => {
+    useLab.setState({
+      device: { ...dummyDevice, id: 'iphone-12', name: 'iPhone 12' },
+    })
+    const html = renderToString(React.createElement(CourseGuide, { courseId: 'phone-battery-safety' }))
+    expect(html).toContain('Wrong device')
+    expect(html).toContain('Switch to course device')
+    expect(html).toContain('href="#/lab/galaxy-s23-ultra/explore?course=phone-battery-safety"')
+    expect(html).not.toContain('Inspect the battery')
   })
 
   it('renders step 0 with role="progressbar" and accessible value attributes', () => {

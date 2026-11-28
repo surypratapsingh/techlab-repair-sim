@@ -93,7 +93,7 @@ export default function App() {
   const [, route, ...rest] = path.split('?')[0].split('/')
   let page
   if (route === 'lab' && rest[0] && ['explore', 'sandbox', 'repair'].includes(rest[1]))
-    page = <LabPage key={path} deviceId={rest[0]} mode={rest[1] as Mode} caseId={rest[2] ?? null} />
+    page = <LabPage key={rest[0]} deviceId={rest[0]} mode={rest[1] as Mode} caseId={rest[2] ?? null} />
   else if (RenderView && route === 'render' && rest[0]) page = <RenderView deviceId={rest[0]} />
   else if (route === 'devices') page = <Library mode={path.includes('?sandbox') ? 'sandbox' : 'explore'} />
   else if (route === 'repair') page = <Cases />

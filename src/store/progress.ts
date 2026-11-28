@@ -30,7 +30,7 @@ interface Progress {
   /** Records a daily challenge result for a given date. */
   recordDaily: (dateStr: string, score: number) => void
   /** Advances course progress when a step is completed. */
-  advanceCourse: (courseId: string, completedStepCount: number) => void
+  advanceCourse: (courseId: string, completedStepCount: number, totalSteps?: number) => void
   /** Resets progress for a specific course. */
   resetCourse: (courseId: string) => void
   reset: () => void
@@ -101,10 +101,11 @@ export const useProgress = create<Progress>()(
         const streak = calculateStreak(newDaily, dateStr)
         set({ daily: newDaily, dailyStreak: streak })
       },
-      advanceCourse: (courseId, completedStepCount) => {
+      advanceCourse: (courseId, completedStepCount, totalSteps = 5) => {
         const prev = get().courses[courseId] ?? 0
         if (completedStepCount > prev) {
-          const bonus = completedStepCount >= 5 && prev < 5 ? 50 : 0
+          const target = Math.max(1, totalSteps)
+          const bonus = completedStepCount >= target && prev < target ? 50 : 0
           set((s) => ({
             xp: s.xp + bonus,
             courses: { ...s.courses, [courseId]: completedStepCount },

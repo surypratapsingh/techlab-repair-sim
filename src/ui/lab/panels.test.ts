@@ -231,6 +231,7 @@ describe('Lab UI Panels (src/ui/lab)', () => {
       expect(html).toContain('No LED response')
       expect(html).toContain('Disconnect the battery before working inside.')
       expect(html).toMatch(/target\s*(?:<!-- -->)?\s*2:00/)
+      expect(html).toContain('role="timer"')
       expect(html).toContain('Elapsed time')
     })
 

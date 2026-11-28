@@ -42,7 +42,7 @@ describe('progress store', () => {
     expect(useProgress.getState().lastUnlock).toBe('first-open')
   })
 
-  it('grants course bonus only when crossing 5 steps', () => {
+  it('grants course bonus only when crossing totalSteps (default 5 or custom)', () => {
     const p = useProgress.getState()
     p.advanceCourse('k', 4)
     expect(useProgress.getState().xp).toBe(0)
@@ -50,6 +50,11 @@ describe('progress store', () => {
     expect(useProgress.getState().xp).toBe(50)
     p.advanceCourse('k', 5) // no new step, no bonus
     expect(useProgress.getState().xp).toBe(50)
+
+    p.advanceCourse('short-course', 2, 3)
+    expect(useProgress.getState().xp).toBe(50)
+    p.advanceCourse('short-course', 3, 3)
+    expect(useProgress.getState().xp).toBe(100)
   })
 
   it('migrates corrupted or legacy persisted progress state safely', () => {

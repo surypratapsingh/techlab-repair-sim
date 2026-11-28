@@ -204,5 +204,15 @@ describe('App navigation, routing, and chrome (src/ui/App.tsx)', () => {
       const html = renderToString(React.createElement(App))
       expect(html).toContain('data-testid="page-progress"')
     })
+
+    it('routes #/lab/<device>/<mode> to LabPage Suspense boundary and keys LabPage by deviceId', async () => {
+      setHash('#/lab/galaxy-s23-ultra/explore?course=phone-battery-safety')
+      const html = renderToString(React.createElement(App))
+      expect(html).toContain('Loading lab…')
+      const { readFileSync } = await import('node:fs')
+      const { join } = await import('node:path')
+      const src = readFileSync(join(__dirname, 'App.tsx'), 'utf8')
+      expect(src).toContain('<LabPage key={rest[0]}')
+    })
   })
 })
