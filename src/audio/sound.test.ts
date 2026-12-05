@@ -174,7 +174,11 @@ describe('sound synthesizer', () => {
     const createBuffer = vi.fn((_ch: number, len: number) => ({
       getChannelData: () => new Float32Array(len),
     }))
-    const resume = vi.fn(() => Promise.reject(new Error('Autoplay blocked')))
+    let resumeCalls = 0
+    const resume = () => {
+      resumeCalls += 1
+      return Promise.reject(new Error('Autoplay blocked'))
+    }
 
     class SuspendedCtx {
       currentTime = 0
@@ -198,12 +202,22 @@ describe('sound synthesizer', () => {
     }
 
     vi.stubGlobal('window', { AudioContext: SuspendedCtx })
-    const mod = await import('./sound')
-    mod.setSoundEnabled(true)
-    mod.playSound('short-circuit')
-    await Promise.resolve()
+    const rejections: unknown[] = []
+    const onUnhandled = (reason: unknown) => {
+      rejections.push(reason)
+    }
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      const mod = await import('./sound')
+      mod.setSoundEnabled(true)
+      mod.playSound('short-circuit')
+      await new Promise((resolve) => setTimeout(resolve, 20))
 
-    expect(resume).toHaveBeenCalled()
-    expect(createBuffer).toHaveBeenCalledWith(1, Math.floor(44101 * 0.22), 44101)
+      expect(resumeCalls).toBe(1)
+      expect(rejections).toEqual([])
+      expect(createBuffer).toHaveBeenCalledWith(1, Math.floor(44101 * 0.22), 44101)
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
   })
 })
