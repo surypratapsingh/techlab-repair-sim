@@ -70,9 +70,12 @@ export function ComponentVisual({ c, tint }: { c: Component; tint?: string }) {
 
   useEffect(() => {
     if (!c.gltf) {
+      setModel(null)
       setFailed(true)
       return
     }
+    setFailed(false)
+    setModel(null)
     let active = true
     const loader = new GLTFLoader()
     const url = resolveGltfUrl(c.gltf, import.meta.env.BASE_URL)
@@ -100,12 +103,14 @@ export function ComponentVisual({ c, tint }: { c: Component; tint?: string }) {
 
   return (
     <>
-      <ComponentVisual c={c} tint={tint} />
+      {c.shapes.map((s, i) => (
+        <ShapeMesh key={i} s={s} color={i === 0 && tint ? tint : s.color} screen={s.screen} />
+      ))}
     </>
   )
 }
 
-function Slot({ d, c }: { d: Device; c: Component }) {
+export function Slot({ d, c }: { d: Device; c: Component }) {
   const group = useRef<THREE.Group>(null!)
   const partId = useLab((s) => s.state?.slots[c.id] ?? null)
   const scorched = useLab((s) => !!partId && !!s.state?.damaged.includes(partId))
@@ -176,9 +181,7 @@ function Slot({ d, c }: { d: Device; c: Component }) {
         document.body.style.cursor = ''
       }}
     >
-      {c.shapes.map((s, i) => (
-        <ShapeMesh key={i} s={s} color={i === 0 && tint ? tint : s.color} screen={s.screen} />
-      ))}
+      <ComponentVisual c={c} tint={tint} />
     </group>
   )
 }

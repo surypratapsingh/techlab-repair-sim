@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import React from 'react'
+import { renderToString } from 'react-dom/server'
+import { act, createRoot, extend } from '@react-three/fiber'
+import * as THREE from 'three'
+import { describe, expect, it, vi } from 'vitest'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import type { Component } from '../engine/types'
+import type { Component, Device } from '../engine/types'
+import { useLab } from '../store/lab'
+import { ComponentVisual, Slot } from './LabScene'
 import { resolveGltfUrl, resolveVisualMode } from './gltf'
 
 // Provide minimal ProgressEvent for Node environment testing if needed
@@ -120,6 +126,101 @@ describe('glTF option and procedural fallback', () => {
       expect(mesh.geometry).toBeDefined()
       expect(mesh.geometry.attributes.position.count).toBe(8)
       expect(mesh.geometry.index.count).toBe(36)
+    })
+  })
+
+  describe('ComponentVisual and Slot glTF integration (LabScene.tsx)', () => {
+    it('renders procedural ShapeMesh fallback without infinite recursion when gltf is omitted', () => {
+      const html = renderToString(React.createElement(ComponentVisual, { c: dummyComponent, tint: '#00ff00' }))
+      expect(html).toContain('color="#00ff00"')
+      expect(html).toContain('boxGeometry')
+    })
+
+    it('wires ComponentVisual inside Slot, falls back on glTF failure, and loads glTF when valid', async () => {
+      const prevAct = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT
+      const prevLab = useLab.getState()
+      const loadSpy = vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation((url, onLoad, _onProg, onError) => {
+        if (url.includes('good.gltf')) {
+          const g = new THREE.Group()
+          g.name = 'LoadedGltfGroup'
+          onLoad({ scene: g } as any)
+        } else {
+          onError?.(new Error('404'))
+        }
+      })
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+        const goodComp: Component = { ...dummyComponent, id: 'c1', gltf: 'models/good.gltf' }
+        const badComp: Component = { ...dummyComponent, id: 'c1', gltf: 'models/missing.gltf' }
+        const dev: Device = {
+          id: 'test-dev',
+          name: 'Test',
+          brand: 'B',
+          category: 'phone',
+          released: 2026,
+          summary: '',
+          dimensionsMm: [10, 10, 2],
+          verification: { status: 'draft', sources: [], notes: '' },
+          specs: {},
+          components: [goodComp],
+          spares: [],
+          cases: [],
+        }
+        useLab.setState({
+          device: dev,
+          state: { slots: { c1: 'c1' }, bench: [], powerConnected: true, damaged: [], violations: 0 },
+          selected: null,
+          exploded: false,
+        })
+        extend(THREE as unknown as Parameters<typeof extend>[0])
+        const canvas = {
+          width: 100,
+          height: 100,
+          style: {},
+          clientWidth: 100,
+          clientHeight: 100,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        } as unknown as HTMLCanvasElement
+        const gl = {
+          render: () => {},
+          setSize: () => {},
+          setPixelRatio: () => {},
+          dispose: () => {},
+          domElement: canvas,
+          shadowMap: {},
+        } as unknown as THREE.WebGLRenderer
+        const root = createRoot(canvas)
+        await root.configure({ gl, frameloop: 'never', size: { width: 100, height: 100, top: 0, left: 0 } })
+
+        const store = await act(async () => root.render(React.createElement(Slot, { d: dev, c: goodComp })))
+        expect(loadSpy).toHaveBeenCalledTimes(1)
+        const slotGroup = store.getState().scene.children[0]
+        expect(slotGroup.children.some((ch) => ch.name === 'LoadedGltfGroup')).toBe(true)
+
+        // Switching to a failing gltf resets model and falls back to procedural mesh
+        await act(async () => {
+          root.render(React.createElement(Slot, { d: dev, c: badComp }))
+        })
+        expect(loadSpy).toHaveBeenCalledTimes(2)
+        expect(slotGroup.children.some((ch) => ch.name === 'LoadedGltfGroup')).toBe(false)
+        expect(slotGroup.children.length).toBeGreaterThan(0)
+
+        await act(async () => {
+          root.unmount()
+        })
+      } finally {
+        loadSpy.mockRestore()
+        warnSpy.mockRestore()
+        ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = prevAct
+        useLab.setState({
+          device: prevLab.device,
+          state: prevLab.state,
+          selected: prevLab.selected,
+          exploded: prevLab.exploded,
+        })
+      }
     })
   })
 })
