@@ -5,7 +5,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { AMBIENT_C, getPart } from '../engine/engine'
-import type { Component, Device, Shape, Vec3 } from '../engine/types'
+import type { Component, Device, Outcome, Shape, Vec3 } from '../engine/types'
 import { RUN_MS, useLab } from '../store/lab'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { resolveGltfUrl } from './gltf'
@@ -13,9 +13,52 @@ import { resolveGltfUrl } from './gltf'
 const MM = 0.05 // scene units per millimetre
 const EXPLODE_MM = 9
 const EXIT_MM = 70
+export const SPARK_MS = 1400
 
-/** True when the user has requested reduced motion in their OS settings. */
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+let cachedMql: MediaQueryList | null | undefined
+
+/** True when the user has requested reduced motion in their OS settings (cached per page). */
+export function reducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  if (cachedMql === undefined) {
+    cachedMql = window.matchMedia('(prefers-reduced-motion: reduce)') ?? null
+  }
+  return !!cachedMql?.matches
+}
+
+export function resetReducedMotionCache() {
+  cachedMql = undefined
+}
+
+export function slotVisualSignature(
+  partId: string | null,
+  ghost: boolean,
+  selected: boolean,
+  hover: boolean,
+  heat: number,
+  screen: number,
+  settled: boolean,
+  tint?: string
+): string {
+  return `${partId ?? ''}|${ghost ? 1 : 0}|${selected ? 1 : 0}|${hover ? 1 : 0}|${heat.toFixed(3)}|${screen.toFixed(3)}|${settled ? 1 : 0}|${tint ?? ''}`
+}
+
+export function rigShakeAmp(outcome: Outcome | undefined, t: number | null, reduce: boolean): number {
+  const bad = outcome === 'short-circuit' || outcome === 'thermal-shutdown'
+  return !reduce && bad && t !== null && t > 0.35 && t < 0.85 ? 0.04 : 0
+}
+
+export function isEffectActive(
+  run: { t0: number } | null,
+  spark: { t0: number } | null,
+  now = performance.now()
+): boolean {
+  return (!!run && now - run.t0 < RUN_MS) || (!!spark && now - spark.t0 < SPARK_MS)
+}
+
+export function createSmokeGeometry(): THREE.SphereGeometry {
+  return new THREE.SphereGeometry(1, 12, 12)
+}
 
 /** 0..1 progress of the current "Run device" animation, or null. */
 function runProgress() {
@@ -122,19 +165,31 @@ function Slot({ d, c }: { d: Device; c: Component }) {
     return [h, h.clone().add(new THREE.Vector3(...e).multiplyScalar(EXIT_MM))]
   }, [exploded, c])
   const first = useRef(true)
+  const lastSig = useRef('')
   const glow = useMemo(() => new THREE.Color(), [])
+
+  useEffect(() => () => {
+    if (hover) document.body.style.cursor = ''
+  }, [hover])
 
   useFrame((_, dt) => {
     const g = group.current
-    const ghost = !partId && selected // show where an empty slot is
+    const ghost = !partId && !!selected // show where an empty slot is
     const target = partId || ghost ? home : away
     if (first.current) g.position.copy(target)
     first.current = false
-    const lerpFactor = reducedMotion() ? 1 : 1 - Math.exp(-7 * dt)
+    const reduce = reducedMotion()
+    const lerpFactor = reduce ? 1 : 1 - Math.exp(-7 * dt)
     g.position.lerp(target, lerpFactor)
+    const settled = reduce || g.position.distanceToSquared(target) < 1e-6
+    if (settled) g.position.copy(target)
     const fade = partId ? 1 : ghost ? 0.2 : Math.max(0, 1 - g.position.distanceTo(home) / EXIT_MM) ** 2
     g.visible = fade > 0.01
     const heat = heatNow()
+    const scr = screenGlow()
+    const sig = slotVisualSignature(partId, ghost, selected, hover, heat, scr, settled, tint)
+    if (settled && sig === lastSig.current) return
+    lastSig.current = sig
     g.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
       const m = o.material as THREE.MeshStandardMaterial
@@ -144,9 +199,9 @@ function Slot({ d, c }: { d: Device; c: Component }) {
       m.opacity = opacity
       m.wireframe = ghost
       m.depthWrite = fade > 0.9
-      if (o.userData.screen && screenGlow() > 0) {
+      if (o.userData.screen && scr > 0) {
         m.emissive.set('#3d7bff')
-        m.emissiveIntensity = screenGlow() * 1.4
+        m.emissiveIntensity = scr * 1.4
       } else if (selected || hover) {
         m.emissive.set(selected ? '#2fb4ff' : '#ffffff')
         m.emissiveIntensity = selected ? 0.3 : 0.12
@@ -194,6 +249,8 @@ function slotPos(d: Device, slot: string | null | undefined, exploded: boolean):
 function Smoke({ at }: { at: Vec3 }) {
   const puffs = useRef<THREE.Group>(null!)
   const seeds = useMemo(() => Array.from({ length: 12 }, (_, i) => ({ dx: Math.sin(i * 2.4) * 8, dy: Math.cos(i * 1.7) * 8, phase: i / 12 })), [])
+  const geom = useMemo(() => createSmokeGeometry(), [])
+  useEffect(() => () => geom.dispose(), [geom])
   useFrame(() => {
     const t = performance.now() / 1000
     puffs.current.children.forEach((m, i) => {
@@ -207,8 +264,7 @@ function Smoke({ at }: { at: Vec3 }) {
   return (
     <group ref={puffs}>
       {seeds.map((_, i) => (
-        <mesh key={i}>
-          <sphereGeometry args={[1, 12, 12]} />
+        <mesh key={i} geometry={geom}>
           <meshStandardMaterial color="#6b6f75" transparent depthWrite={false} />
         </mesh>
       ))}
@@ -223,15 +279,18 @@ function Effects({ d }: { d: Device }) {
   const [, tick] = useState(0)
   // Re-render a few times per second while an effect is time-gated.
   useEffect(() => {
-    if (!run && !spark) return
-    const id = setInterval(() => tick((n) => n + 1), 150)
+    if (!isEffectActive(run, spark)) return
+    const id = setInterval(() => {
+      if (!isEffectActive(run, spark)) clearInterval(id)
+      tick((n) => n + 1)
+    }, 150)
     return () => clearInterval(id)
   }, [run, spark])
 
   const t = runProgress()
   const short = run?.result.outcome === 'short-circuit'
   const culprit = run?.result.symptoms.find((s) => s.slot)?.slot
-  const sparkOn = spark && performance.now() - spark.t0 < 1400
+  const sparkOn = spark && performance.now() - spark.t0 < SPARK_MS
   const noMotion = reducedMotion()
   return (
     <>
@@ -249,9 +308,11 @@ function Rig({ children }: { children: ReactNode }) {
   const g = useRef<THREE.Group>(null!)
   useFrame(() => {
     const run = useLab.getState().run
-    const t = runProgress()
-    const bad = run && (run.result.outcome === 'short-circuit' || run.result.outcome === 'thermal-shutdown')
-    const amp = !reducedMotion() && bad && t !== null && t > 0.35 && t < 0.85 ? 0.04 : 0
+    const amp = rigShakeAmp(run?.result.outcome, runProgress(), reducedMotion())
+    if (amp === 0) {
+      if (g.current.position.x !== 0 || g.current.position.y !== 0) g.current.position.set(0, 0, 0)
+      return
+    }
     g.current.position.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, 0)
   })
   return (
