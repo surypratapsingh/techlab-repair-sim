@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Component } from '../engine/types'
+import { hasAssetPathTraversal, isSafeGltfRef } from '../engine/validate'
 
 export type RenderMode = 'gltf' | 'procedural'
 
@@ -15,22 +16,27 @@ export function resolveVisualMode(c: Pick<Component, 'gltf' | 'shapes'>, modelRe
   return 'gltf'
 }
 
-/** Resolves URL for glTF asset, taking into account Vite base path and data URLs. */
+/** Resolves URL for glTF asset, rejecting unsafe URI schemes and path traversal. */
 export function resolveGltfUrl(pathOrUrl: string, baseUrl: string = ''): string {
-  if (pathOrUrl.startsWith('data:') || pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
-    return pathOrUrl
+  const trimmed = pathOrUrl.trim()
+  if (!isSafeGltfRef(trimmed)) {
+    throw new Error(hasAssetPathTraversal(trimmed) ? `Unsafe glTF path traversal "${pathOrUrl}"` : `Unsafe glTF URL "${pathOrUrl}"`)
+  }
+  if (/^(https?:|data:)/i.test(trimmed)) {
+    return trimmed
   }
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl ? `${baseUrl}/` : ''
-  const cleanPath = pathOrUrl.startsWith('/') ? pathOrUrl.slice(1) : pathOrUrl
+  const cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed
   return `${cleanBase}${cleanPath}`
 }
 
 /** Loads and parses a glTF model using Three's GLTFLoader with error handling for fallback. */
 export async function loadGltf(url: string, customLoader?: GLTFLoader): Promise<THREE.Group> {
+  const safeUrl = resolveGltfUrl(url)
   const loader = customLoader ?? new GLTFLoader()
   return new Promise((resolve, reject) => {
     loader.load(
-      url,
+      safeUrl,
       (gltf) => resolve(gltf.scene),
       undefined,
       (error) => reject(error)

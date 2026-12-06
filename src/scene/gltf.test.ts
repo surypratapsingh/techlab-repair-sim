@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Component } from '../engine/types'
-import { resolveGltfUrl, resolveVisualMode } from './gltf'
+import { loadGltf, resolveGltfUrl, resolveVisualMode } from './gltf'
 
 // Provide minimal ProgressEvent for Node environment testing if needed
 if (typeof globalThis.ProgressEvent === 'undefined') {
@@ -90,6 +90,20 @@ describe('glTF option and procedural fallback', () => {
       expect(resolveGltfUrl('models/test-cube.gltf', './')).toBe('./models/test-cube.gltf')
       expect(resolveGltfUrl('/models/test-cube.gltf', 'https://example.com/sub/')).toBe('https://example.com/sub/models/test-cube.gltf')
       expect(resolveGltfUrl('models/test-cube.gltf', '')).toBe('models/test-cube.gltf')
+    })
+
+    it('rejects unsafe URL schemes, protocol-relative URLs, and path traversal', async () => {
+      expect(() => resolveGltfUrl('javascript:alert(1)')).toThrow('Unsafe glTF URL')
+      expect(() => resolveGltfUrl('java\tscript:alert(1)')).toThrow('Unsafe glTF URL')
+      expect(() => resolveGltfUrl('data:text/html,<script>alert(1)</script>')).toThrow('Unsafe glTF URL')
+      expect(() => resolveGltfUrl('//evil.example/part.gltf')).toThrow('Unsafe glTF URL')
+      expect(() => resolveGltfUrl('../secret/part.gltf')).toThrow('Unsafe glTF path traversal')
+      expect(() => resolveGltfUrl('%2e%2e/secret/part.gltf')).toThrow('Unsafe glTF path traversal')
+      expect(() => resolveGltfUrl('models\\evil.gltf')).toThrow('Unsafe glTF URL')
+
+      const loadSpy = vi.fn()
+      await expect(loadGltf('javascript:alert(1)', { load: loadSpy } as unknown as GLTFLoader)).rejects.toThrow('Unsafe glTF URL')
+      expect(loadSpy).not.toHaveBeenCalled()
     })
   })
 

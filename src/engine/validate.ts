@@ -2,6 +2,27 @@
 import { createState, getPart, install, powerSource, remove, run, setPower, teardownOrder } from './engine'
 import type { Device, LabState } from './types'
 
+const SAFE_DATA_GLTF = /^data:(model\/gltf(?:-binary|\+json)?|application\/octet-stream)(;|,)/i
+const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i
+const UNSAFE_ASSET_CHARS = /[\x00-\x1f\x7f\\]/
+
+export function hasAssetPathTraversal(p: string): boolean {
+  return p.split('/').some((seg) => seg === '..') || /%2e%2e|%5c/i.test(p)
+}
+
+export function isSafeRelativeAsset(p: string): boolean {
+  const t = p.trim()
+  if (!t || UNSAFE_ASSET_CHARS.test(t) || t.startsWith('//') || URL_SCHEME.test(t)) return false
+  return !hasAssetPathTraversal(t)
+}
+
+export function isSafeGltfRef(p: string): boolean {
+  const t = p.trim()
+  if (!t || UNSAFE_ASSET_CHARS.test(t) || t.startsWith('//')) return false
+  if (URL_SCHEME.test(t)) return /^https?:\/\/\S+$/i.test(t) || SAFE_DATA_GLTF.test(t)
+  return !hasAssetPathTraversal(t)
+}
+
 export function validateDevice(d: Device): string[] {
   const errors: string[] = []
   const err = (m: string) => errors.push(`${d.id}: ${m}`)
@@ -17,6 +38,11 @@ export function validateDevice(d: Device): string[] {
       .map((s) => s.id)
       .filter((id): id is string => typeof id === 'string' && id.length > 0)
   )
+  for (const s of d.verification?.sources ?? []) {
+    if (s.url !== undefined && (typeof s.url !== 'string' || UNSAFE_ASSET_CHARS.test(s.url) || !/^https?:\/\/\S+$/i.test(s.url.trim()))) {
+      err(`source "${s.title}" has unsafe url "${s.url}"`)
+    }
+  }
 
   for (const c of d.components) {
     for (const ref of [...c.requires, ...c.connectsTo, ...(c.connectorAccess ?? [])])
@@ -35,8 +61,13 @@ export function validateDevice(d: Device): string[] {
         err(`${c.id} is verified: true but cites no source id that exists in the device's sources list`)
       }
     }
-    if (c.gltf !== undefined && (typeof c.gltf !== 'string' || !c.gltf.trim())) {
+    if (c.gltf !== undefined && (typeof c.gltf !== 'string' || !isSafeGltfRef(c.gltf))) {
       err(`${c.id} has invalid gltf model path "${c.gltf}"`)
+    }
+    for (const s of c.shapes) {
+      if (s.textureUrl !== undefined && (typeof s.textureUrl !== 'string' || !isSafeRelativeAsset(s.textureUrl))) {
+        err(`${c.id} has invalid textureUrl "${s.textureUrl}"`)
+      }
     }
     if (c.fasteners) {
       const validTypes = new Set(['screw', 'adhesive', 'clip', 'press-connector'])
