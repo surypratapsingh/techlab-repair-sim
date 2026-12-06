@@ -9,7 +9,8 @@ const LabPage = lazy(() => import('./lab/LabPage'))
 const RenderView = import.meta.env.DEV ? lazy(() => import('../match/RenderView')) : null
 
 const subscribe = (cb: () => void) => (window.addEventListener('hashchange', cb), () => window.removeEventListener('hashchange', cb))
-const useHash = () => useSyncExternalStore(subscribe, () => location.hash)
+const getHash = () => (typeof location !== 'undefined' ? location.hash : '')
+const useHash = () => useSyncExternalStore(subscribe, getHash, getHash)
 
 export const go = (path: string) => (location.hash = path)
 
@@ -44,7 +45,7 @@ function TopBar({ path }: { path: string }) {
       <a href="#/" className="logo" aria-label="TechLab home">
         TECH<span>LAB</span>
       </a>
-      <nav>
+      <nav aria-label="Primary">
         {nav.map(([href, label]) => (
           <a key={href} href={href} aria-current={path === href.slice(1) ? 'page' : undefined}>
             {label}
@@ -52,7 +53,7 @@ function TopBar({ path }: { path: string }) {
         ))}
       </nav>
       <SoundToggle />
-      <a href="#/progress" className="level" title={`${xp} XP`}>
+      <a href="#/progress" className="level" aria-label={`Level ${level}, ${xp} XP`} title={`${xp} XP`}>
         Lv {level} <small>{xp} XP</small>
       </a>
     </header>
@@ -69,7 +70,7 @@ function UnlockToast() {
   }, [id])
   const a = ACHIEVEMENTS.find((x) => x.id === id)
   return a ? (
-    <div className="unlock" role="status">
+    <div className="unlock" role="status" aria-live="polite">
       Achievement unlocked: <b>{a.title}</b>
     </div>
   ) : null

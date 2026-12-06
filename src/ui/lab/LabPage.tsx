@@ -72,9 +72,30 @@ export default function LabPage({ deviceId, mode, caseId }: { deviceId: string; 
     useLab.getState().open(device, mode, caseId)
   }, [device, mode, caseId])
 
-  if (error) return <p className="error">{error}</p>
-  if (!device) return <p className="loading">Loading device…</p>
-  if (mode === 'repair' && !device.cases.some((k) => k.id === caseId)) return <p className="error">Unknown repair case.</p>
+  if (error)
+    return (
+      <main className="page">
+        <p className="error" role="alert">
+          {error}
+        </p>
+      </main>
+    )
+  if (!device)
+    return (
+      <main className="page">
+        <p className="loading" role="status">
+          Loading device…
+        </p>
+      </main>
+    )
+  if (mode === 'repair' && !device.cases.some((k) => k.id === caseId))
+    return (
+      <main className="page">
+        <p className="error" role="alert">
+          Unknown repair case.
+        </p>
+      </main>
+    )
   if (!ready) return null
 
   return (
@@ -84,13 +105,13 @@ export default function LabPage({ deviceId, mode, caseId }: { deviceId: string; 
         {mode === 'repair' ? (
           <span className="tag">Repair mode</span>
         ) : (
-          <div className="seg" role="tablist" aria-label="Mode">
+          <nav className="seg" aria-label="Mode">
             {MODES.map(([m, label]) => (
-              <a key={m} role="tab" aria-selected={m === mode} href={`#/lab/${device.id}/${m}`}>
+              <a key={m} aria-current={m === mode ? 'page' : undefined} href={`#/lab/${device.id}/${m}`}>
                 {label}
               </a>
             ))}
-          </div>
+          </nav>
         )}
         {device.verification.status === 'draft' && (
           <span className="tag warn" title={device.verification.notes}>
@@ -105,8 +126,10 @@ export default function LabPage({ deviceId, mode, caseId }: { deviceId: string; 
       </aside>
       <section className="stage" aria-label="3D device view. Use the parts list for keyboard access.">
         <SafeScene device={device} />
-        <Toolbar />
-        <RunOverlay />
+        <div className="stage-top">
+          <Toolbar />
+          <RunOverlay />
+        </div>
         <Log />
       </section>
       <aside className="right">

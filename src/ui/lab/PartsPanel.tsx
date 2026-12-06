@@ -16,7 +16,7 @@ export function PartsPanel() {
   const outerFirst = [...d.components].sort((a, b) => b.layer - a.layer)
 
   return (
-    <div className="panel">
+    <div className="panel" role="region" aria-label="Components">
       <div className="power">
         <span className={`dot ${state.powerConnected ? 'on' : ''}`} aria-hidden="true" />
         <span aria-live="polite">Battery {state.powerConnected ? 'connected' : 'disconnected'}</span>

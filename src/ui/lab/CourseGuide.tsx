@@ -56,10 +56,18 @@ export function CourseGuide({ courseId }: { courseId: string }) {
           <div className="course-explanation">
             <small>{currentStep.explanation}</small>
           </div>
-          <div className="course-progress-bar">
+          <div
+            className="course-progress-bar"
+            role="progressbar"
+            aria-label="Course progress"
+            aria-valuemin={0}
+            aria-valuemax={course.steps.length}
+            aria-valuenow={completedSteps}
+            aria-valuetext={`Step ${completedSteps + 1} of ${course.steps.length}`}
+          >
             <div
               className="course-progress-fill"
-              style={{ width: `${(completedSteps / course.steps.length) * 100}%` }}
+              style={{ width: `${course.steps.length > 0 ? (completedSteps / course.steps.length) * 100 : 0}%` }}
             />
           </div>
         </div>
