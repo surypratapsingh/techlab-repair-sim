@@ -26,7 +26,13 @@ const loadAvailable = async (): Promise<Device[]> =>
   Promise.all((await loadIndex()).filter((d) => d.available).map((d) => loadDevice(d.id)))
 
 function Status({ error }: { error?: string }) {
-  return <p className={error ? 'error' : 'loading'}>{error ?? 'Loading…'}</p>
+  return (
+    <main className="page">
+      <p className={error ? 'error' : 'loading'} role={error ? 'alert' : 'status'}>
+        {error ?? 'Loading…'}
+      </p>
+    </main>
+  )
 }
 
 export function Landing() {
@@ -80,6 +86,7 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
             {COURSES.map((course) => {
               const completedSteps = coursesProgress[course.id] ?? 0
               const isDone = completedSteps >= course.steps.length
+              const deviceName = data.find((d) => d.id === course.deviceId)?.name ?? course.deviceId
               return (
                 <article key={course.id} className="card course-card">
                   <div className="course-meta">
@@ -90,7 +97,7 @@ export function Library({ mode }: { mode: 'explore' | 'sandbox' }) {
                   </div>
                   <h4>{course.title}</h4>
                   <small>
-                    Device: Galaxy S23 Ultra · {course.steps.length} guided steps
+                    Device: {deviceName} · {course.steps.length} guided steps
                   </small>
                   <p>{course.description}</p>
                   <div className="row">
@@ -206,10 +213,12 @@ export function Cases() {
 
 export function ProgressPage() {
   const p = useProgress()
-  const { data } = useLoad(loadAvailable, [])
+  const { data, error } = useLoad(loadAvailable, [])
   const level = levelFor(p.xp)
   const from = xpForLevel(level)
   const to = xpForLevel(level + 1)
+  const span = to - from
+  const pct = span > 0 ? Math.min(100, Math.max(0, ((p.xp - from) / span) * 100)) : 0
   return (
     <main className="page">
       <h2>Your progress</h2>
@@ -217,7 +226,7 @@ export function ProgressPage() {
       <section className="stat">
         <b>Level {level}</b>
         <div className="bar" role="progressbar" aria-valuemin={from} aria-valuemax={to} aria-valuenow={p.xp}>
-          <i style={{ width: `${((p.xp - from) / (to - from)) * 100}%` }} />
+          <i style={{ width: `${pct}%` }} />
         </div>
         <small>
           {p.xp} XP · {to - p.xp} XP to level {level + 1}
@@ -241,20 +250,30 @@ export function ProgressPage() {
           const done = completed >= c.steps.length
           return (
             <li key={c.id}>
-              {c.title}: {done ? 'Completed (5/5 steps) ✓' : `${completed}/${c.steps.length} steps completed`}
+              {c.title}: {done ? `Completed (${c.steps.length}/${c.steps.length} steps) ✓` : `${completed}/${c.steps.length} steps completed`}
             </li>
           )
         })}
       </ul>
       <h3>Devices</h3>
-      <ul className="plain">
-        {data?.map((d) => (
-          <li key={d.id}>
-            {d.name}: {p.discovered[d.id]?.length ?? 0}/{d.components.length} components discovered ·{' '}
-            {d.cases.filter((k) => p.cases[k.id] !== undefined).length}/{d.cases.length} cases solved
-          </li>
-        ))}
-      </ul>
+      {error ? (
+        <p className="error" role="alert">
+          Could not load devices: {error}
+        </p>
+      ) : !data ? (
+        <p className="loading" role="status">
+          Loading devices…
+        </p>
+      ) : (
+        <ul className="plain">
+          {data.map((d) => (
+            <li key={d.id}>
+              {d.name}: {p.discovered[d.id]?.length ?? 0}/{d.components.length} components discovered ·{' '}
+              {d.cases.filter((k) => p.cases[k.id] !== undefined).length}/{d.cases.length} cases solved
+            </li>
+          ))}
+        </ul>
+      )}
       <button
         className="btn danger"
         onClick={() => confirm('Erase all TechLab progress in this browser? This cannot be undone.') && p.reset()}
