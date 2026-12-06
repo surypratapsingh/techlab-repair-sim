@@ -7,6 +7,7 @@ import { CasePanel, CaseResult } from './CasePanel'
 import { CourseGuide } from './CourseGuide'
 import { Bench, Log, Toolbar } from './Controls'
 import { InfoPanel } from './InfoPanel'
+import { handleLabKey } from './keyboard'
 import { PartsPanel } from './PartsPanel'
 import { RunOverlay } from './RunOverlay'
 
@@ -71,6 +72,15 @@ export default function LabPage({ deviceId, mode, caseId }: { deviceId: string; 
     if (mode === 'repair' && !device.cases.some((k) => k.id === caseId)) return
     useLab.getState().open(device, mode, caseId)
   }, [device, mode, caseId])
+
+  useEffect(() => {
+    if (!ready) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      handleLabKey(e)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [ready])
 
   if (error) return <p className="error">{error}</p>
   if (!device) return <p className="loading">Loading device…</p>

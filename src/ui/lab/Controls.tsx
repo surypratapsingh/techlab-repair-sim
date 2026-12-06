@@ -58,7 +58,7 @@ export function Bench() {
   const mode = useLab((s) => s.mode)
   const select = useLab((s) => s.select)
   return (
-    <div className="panel">
+    <div className="panel" role="region" aria-label="Workbench">
       <h3>
         Workbench <small>{state.bench.length} parts</small>
       </h3>

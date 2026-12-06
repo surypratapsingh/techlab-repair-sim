@@ -13,10 +13,11 @@ export function InfoPanel() {
 
   if (!c)
     return (
-      <div className="panel hint">
+      <div className="panel hint" role="region" aria-label="Component details">
         <h3>Inspect</h3>
         <p>Click a part on the device, or pick one from the list. Drag to rotate, scroll to zoom, right-drag to pan.</p>
         <p className="muted">Real repairs start by opening the back cover, then disconnecting the battery before touching anything else.</p>
+        <p className="muted small">Keyboard: [ / ] cycle parts · R remove · I install · B battery · M mark faulty · T run test · Esc clear</p>
       </div>
     )
 
@@ -30,7 +31,7 @@ export function InfoPanel() {
   const fast = componentFasteners(c)
 
   return (
-    <div className="panel info">
+    <div className="panel info" role="region" aria-label="Component details">
       <h3>{c.name}</h3>
       <div className="tags">
         <span className="tag">{c.system}</span>
@@ -98,11 +99,11 @@ export function InfoPanel() {
         </details>
       )}
       {c.specs && (
-        <table className="specs">
+        <table className="specs" aria-label={`${c.name} specifications`}>
           <tbody>
             {Object.entries(c.specs).map(([k, v]) => (
               <tr key={k}>
-                <th>{k}</th>
+                <th scope="row">{k}</th>
                 <td>{v}</td>
               </tr>
             ))}
@@ -117,11 +118,14 @@ export function InfoPanel() {
       {c.connectsTo.length > 0 && (
         <p className="links">
           Connected to:{' '}
-          {c.connectsTo.map((x) => (
-            <button key={x} className="link" onClick={() => select(x)}>
-              {getComponent(d, x)?.name}
-            </button>
-          ))}
+          {c.connectsTo.map((x) => {
+            const targetName = getComponent(d, x)?.name ?? x
+            return (
+              <button key={x} className="link" aria-label={`Select connected component ${targetName}`} onClick={() => select(x)}>
+                {targetName}
+              </button>
+            )
+          })}
         </p>
       )}
       {c.note && <p className="muted small">Data note: {c.note}</p>}

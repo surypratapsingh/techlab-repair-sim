@@ -24,7 +24,7 @@ export function CasePanel() {
   const elapsed = Math.max(0, (now - repair.startedAt) / 1000)
 
   return (
-    <div className="panel case">
+    <div className="panel case" role="region" aria-label="Repair case brief">
       <small className="muted">
         Case {k.id} · <span className="cap">{k.level}</span>
       </small>
