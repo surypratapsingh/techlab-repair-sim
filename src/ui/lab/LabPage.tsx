@@ -18,7 +18,7 @@ const MODES: [Mode, string][] = [
 // ─── WebGL error boundary ─────────────────────────────────────────────────────
 
 /** Returns false if WebGL is completely unavailable (old GPU, browser flag, etc.). */
-function hasWebGL(): boolean {
+export function hasWebGL(): boolean {
   try {
     const canvas = document.createElement('canvas')
     return !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl'))
@@ -30,7 +30,7 @@ function hasWebGL(): boolean {
 interface BoundaryState { error: boolean }
 
 /** Catches render errors from LabScene / the R3F Canvas and shows a fallback. */
-class SceneBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+export class SceneBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   state: BoundaryState = { error: false }
   static getDerivedStateFromError(): BoundaryState { return { error: true } }
   render() {
@@ -39,7 +39,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   }
 }
 
-function SceneFallback({ reason }: { reason: string }) {
+export function SceneFallback({ reason }: { reason: string }) {
   return (
     <div className="scene-fallback" role="status" aria-live="polite">
       <p>⚠ {reason}</p>
@@ -49,7 +49,7 @@ function SceneFallback({ reason }: { reason: string }) {
 }
 
 /** Wraps LabScene: checks WebGL first, then catches runtime errors. */
-function SafeScene({ device }: { device: import('../../engine/types').Device }) {
+export function SafeScene({ device }: { device: import('../../engine/types').Device }) {
   if (!hasWebGL()) return <SceneFallback reason="WebGL is not available in this browser." />
   return (
     <SceneBoundary>

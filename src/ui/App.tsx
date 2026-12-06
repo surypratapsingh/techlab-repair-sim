@@ -9,7 +9,8 @@ const LabPage = lazy(() => import('./lab/LabPage'))
 const RenderView = import.meta.env.DEV ? lazy(() => import('../match/RenderView')) : null
 
 const subscribe = (cb: () => void) => (window.addEventListener('hashchange', cb), () => window.removeEventListener('hashchange', cb))
-const useHash = () => useSyncExternalStore(subscribe, () => location.hash)
+const getHash = () => (typeof location !== 'undefined' ? location.hash : '')
+const useHash = () => useSyncExternalStore(subscribe, getHash, getHash)
 
 export const go = (path: string) => (location.hash = path)
 
@@ -69,7 +70,7 @@ function UnlockToast() {
   }, [id])
   const a = ACHIEVEMENTS.find((x) => x.id === id)
   return a ? (
-    <div className="unlock" role="status">
+    <div className="unlock" role="status" aria-live="polite">
       Achievement unlocked: <b>{a.title}</b>
     </div>
   ) : null
