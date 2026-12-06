@@ -8,6 +8,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Component, Device } from '../engine/types'
 import { useLab } from '../store/lab'
+
+let onUseStateHook: (() => void) | null = null
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>()
+  const useState: typeof actual.useState = ((...args: Parameters<typeof actual.useState>) => {
+    onUseStateHook?.()
+    return actual.useState(...args)
+  }) as typeof actual.useState
+  return { ...actual, default: { ...actual, useState }, useState }
+})
+
 import { ComponentVisual, Slot } from './LabScene'
 import { resolveGltfUrl, resolveVisualMode } from './gltf'
 
@@ -130,13 +141,29 @@ describe('glTF option and procedural fallback', () => {
   })
 
   describe('ComponentVisual and Slot glTF integration (LabScene.tsx)', () => {
+    function guardRecursion(maxHookCalls: number) {
+      let calls = 0
+      onUseStateHook = () => {
+        if (++calls > maxHookCalls) throw new Error('ComponentVisual infinite recursion detected')
+      }
+      return () => calls
+    }
+
     it('renders procedural ShapeMesh fallback without infinite recursion when gltf is omitted', () => {
-      const html = renderToString(React.createElement(ComponentVisual, { c: dummyComponent, tint: '#00ff00' }))
-      expect(html).toContain('color="#00ff00"')
-      expect(html).toContain('boxGeometry')
+      const getCalls = guardRecursion(10)
+      try {
+        const html = renderToString(React.createElement(ComponentVisual, { c: dummyComponent, tint: '#00ff00' }))
+        expect(getCalls()).toBeGreaterThan(0)
+        expect(getCalls()).toBeLessThanOrEqual(4)
+        expect(html).toContain('color="#00ff00"')
+        expect(html).toContain('boxGeometry')
+      } finally {
+        onUseStateHook = null
+      }
     })
 
     it('wires ComponentVisual inside Slot, falls back on glTF failure, and loads glTF when valid', async () => {
+      guardRecursion(100)
       const prevAct = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT
       const prevLab = useLab.getState()
       const loadSpy = vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation((url, onLoad, _onProg, onError) => {
@@ -211,6 +238,7 @@ describe('glTF option and procedural fallback', () => {
           root.unmount()
         })
       } finally {
+        onUseStateHook = null
         loadSpy.mockRestore()
         warnSpy.mockRestore()
         ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = prevAct
