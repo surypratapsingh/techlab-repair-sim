@@ -6,14 +6,23 @@ import type { Device, DeviceSummary } from './engine/types'
 const CONTENT_BASE = `${import.meta.env.BASE_URL}data/devices/`
 const cache = new Map<string, Promise<unknown>>()
 
+export function clearDataCache() {
+  cache.clear()
+}
+
 function get<T>(file: string): Promise<T> {
   if (!cache.has(file))
     cache.set(
       file,
-      fetch(CONTENT_BASE + file).then((r) => {
-        if (!r.ok) throw new Error(`Could not load ${file} (${r.status})`)
-        return r.json()
-      }),
+      fetch(CONTENT_BASE + file)
+        .then((r) => {
+          if (!r.ok) throw new Error(`Could not load ${file} (${r.status})`)
+          return r.json()
+        })
+        .catch((err) => {
+          cache.delete(file)
+          throw err
+        }),
     )
   return cache.get(file) as Promise<T>
 }
