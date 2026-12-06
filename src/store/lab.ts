@@ -61,6 +61,25 @@ function fresh(d: Device, mode: Mode, caseId: string | null) {
   return engine.createState(d, {}, mode === 'sandbox' ? d.spares.map((p) => p.id) : [])
 }
 
+export function isValidSavedState(device: Device, state: unknown): state is LabState {
+  if (!state || typeof state !== 'object') return false
+  const s = state as Partial<LabState>
+  if (!s.slots || typeof s.slots !== 'object' || Array.isArray(s.slots)) return false
+  if (!Array.isArray(s.bench) || !Array.isArray(s.damaged)) return false
+  if (typeof s.powerConnected !== 'boolean') return false
+  if (typeof s.violations !== 'number' || !Number.isFinite(s.violations) || s.violations < 0) return false
+  const compIds = new Set(device.components.map((c) => c.id))
+  const slotKeys = Object.keys(s.slots)
+  if (slotKeys.length !== compIds.size || slotKeys.some((k) => !compIds.has(k))) return false
+  for (const k of slotKeys) {
+    const partId = s.slots[k]
+    if (partId !== null && (typeof partId !== 'string' || !engine.getPart(device, partId))) return false
+  }
+  if (s.bench.some((p) => typeof p !== 'string' || !engine.getPart(device, p))) return false
+  if (s.damaged.some((p) => typeof p !== 'string' || !engine.getPart(device, p))) return false
+  return true
+}
+
 export const useLab = create<Lab>()(
   persist(
     (set, get) => {
@@ -115,14 +134,23 @@ export const useLab = create<Lab>()(
 
         open: (device, mode, caseId) => {
           const key = `${device.id}/${mode}/${caseId ?? ''}`
-          const resume = get().key === key && get().state
+          const prev = get().state
+          const resume = get().key === key && isValidSavedState(device, prev)
+          const prevRepair = get().repair
+          const validRepair =
+            resume &&
+            prevRepair &&
+            typeof prevRepair.startedAt === 'number' &&
+            Number.isFinite(prevRepair.startedAt) &&
+            Array.isArray(prevRepair.flagged) &&
+            prevRepair.flagged.every((id) => typeof id === 'string' && !!engine.getComponent(device, id))
           set({
             device,
             key,
             mode,
             caseId,
-            state: resume ? get().state : fresh(device, mode, caseId),
-            repair: resume && get().repair ? get().repair : mode === 'repair' ? { startedAt: Date.now(), flagged: [], done: null } : null,
+            state: resume ? prev : fresh(device, mode, caseId),
+            repair: validRepair ? prevRepair : mode === 'repair' ? { startedAt: Date.now(), flagged: [], done: null } : null,
             selected: null,
             run: null,
             spark: null,
@@ -133,6 +161,7 @@ export const useLab = create<Lab>()(
 
         select: (id) => {
           const { device: d } = get()
+          if (id !== null && (!d || !id || !engine.getComponent(d, id))) return
           if (id) playSound('click')
           set({ selected: id })
           if (!d || !id || !progress().discover(d.id, id)) return
@@ -157,10 +186,12 @@ export const useLab = create<Lab>()(
         },
 
         runDevice: () => {
-          const { device: d, state, mode, repair, caseId } = get()
+          const { device: d, state, mode, repair, caseId, run: activeRun } = get()
           if (!d || !state || repair?.done) return
+          if (mode === 'repair' && activeRun && activeRun.result.outcome === 'boots' && !activeRun.result.symptoms.length) return
           const result = engine.run(d, state)
-          set({ run: { result, t0: performance.now() }, camera: { cmd: 'front', n: get().camera.n + 1 } })
+          const t0 = performance.now()
+          set({ run: { result, t0 }, camera: { cmd: 'front', n: get().camera.n + 1 } })
           if (result.outcome === 'boots') playSound('boot')
           else if (result.outcome === 'short-circuit') playSound('short-circuit')
           else if (result.outcome === 'thermal-shutdown') playSound('thermal-shutdown')
@@ -191,14 +222,19 @@ export const useLab = create<Lab>()(
           }
           // Let the boot animation play before the score card appears.
           // Skip if the player reset or left the case in the meantime.
-          setTimeout(() => get().repair?.startedAt === repair.startedAt && set({ repair: { ...get().repair!, done: { ...score, xp } } }), RUN_MS)
+          setTimeout(() => {
+            const cur = get()
+            if (cur.repair?.startedAt === repair.startedAt && !cur.repair.done && cur.run?.t0 === t0) {
+              set({ repair: { ...cur.repair, done: { ...score, xp } } })
+            }
+          }, RUN_MS)
         },
 
         flag: (slot) => {
           const { repair, device: d } = get()
-          if (!repair || repair.done || repair.flagged.includes(slot)) return
+          if (!d || !repair || repair.done || !slot || !engine.getComponent(d, slot) || repair.flagged.includes(slot)) return
           set({ repair: { ...repair, flagged: [...repair.flagged, slot] } })
-          say(`Marked ${d && engine.getComponent(d, slot)?.name} as the faulty part.`)
+          say(`Marked ${engine.getComponent(d, slot)?.name} as the faulty part.`)
         },
 
         reset: () => {

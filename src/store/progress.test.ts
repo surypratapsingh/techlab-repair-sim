@@ -1,7 +1,7 @@
 // Progress store: XP rules that must not be farmed (replays, repeats, course bonus).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { XP } from '../game/game'
-import { useProgress } from './progress'
+import { migrateProgressState, useProgress } from './progress'
 
 // Minimal in-memory localStorage — zustand/persist calls getItem/setItem.
 ;(function stubStorage() {
@@ -50,5 +50,15 @@ describe('progress store', () => {
     expect(useProgress.getState().xp).toBe(50)
     p.advanceCourse('k', 5) // no new step, no bonus
     expect(useProgress.getState().xp).toBe(50)
+  })
+
+  it('safely migrates null or corrupted persisted state', () => {
+    const fromNull = migrateProgressState(null, 1)
+    expect(fromNull.daily).toEqual({})
+    expect(fromNull.dailyStreak).toBe(0)
+    expect(fromNull.courses).toEqual({})
+
+    const fromBad = migrateProgressState('corrupt', 2)
+    expect(fromBad.courses).toEqual({})
   })
 })

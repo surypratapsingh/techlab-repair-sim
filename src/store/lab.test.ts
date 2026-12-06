@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Device } from '../engine/types'
-import { useLab, RUN_MS } from './lab'
+import { isValidSavedState, useLab, RUN_MS } from './lab'
 import { useProgress } from './progress'
 
 // ─── Stubs ────────────────────────────────────────────────────────────────────
@@ -204,5 +204,83 @@ describe('useLab – repair mode (s23u-001)', () => {
     // Advance past the rest of the timeout — score card must NOT appear.
     vi.advanceTimersByTime(RUN_MS + 1)
     expect(lab().repair?.done).toBeNull()
+  })
+
+  it('guards runDevice against double-run XP overwrite during boot animation', () => {
+    lab().open(s23u, 'repair', 's23u-001')
+    lab().flag('battery')
+    lab().remove('back-cover')
+    lab().remove('coil-speaker')
+    lab().power(false)
+    lab().remove('interconnect')
+    lab().remove('screen-cable')
+    lab().remove('battery')
+    lab().install('battery-new', 'battery')
+    lab().install('screen-cable', 'screen-cable')
+    lab().install('interconnect', 'interconnect')
+    lab().power(true)
+    lab().install('coil-speaker', 'coil-speaker')
+    lab().install('back-cover', 'back-cover')
+
+    lab().runDevice()
+    const firstT0 = lab().run?.t0
+    const xpAfterFirst = useProgress.getState().xp
+
+    vi.advanceTimersByTime(500)
+    lab().runDevice()
+    expect(lab().run?.t0).toBe(firstT0)
+    expect(useProgress.getState().xp).toBe(xpAfterFirst)
+
+    vi.advanceTimersByTime(RUN_MS)
+    expect(lab().repair?.done?.total).toBe(100)
+  })
+})
+
+describe('useLab – validation guards (R43-5)', () => {
+  beforeEach(() => resetStores())
+
+  it('discards stale or corrupted persisted session state on open()', () => {
+    expect(isValidSavedState(s23u, null)).toBe(false)
+
+    // Corrupt slots (unknown part id) & non-array bench
+    useLab.setState({
+      key: `${s23u.id}/explore/`,
+      state: {
+        slots: { 'back-cover': 'nonexistent-part' },
+        bench: 'bad' as any,
+        damaged: [],
+        powerConnected: true,
+        violations: 0,
+      },
+    })
+    lab().open(s23u, 'explore', null)
+    expect(lab().state?.slots['back-cover']).toBe('back-cover')
+    expect(Array.isArray(lab().state?.bench)).toBe(true)
+
+    // Valid modified state resumes cleanly
+    lab().remove('back-cover')
+    expect(lab().state?.slots['back-cover']).toBeNull()
+    lab().open(s23u, 'explore', null)
+    expect(lab().state?.slots['back-cover']).toBeNull()
+    expect(lab().log.some((l) => l.text.includes('Resumed'))).toBe(true)
+  })
+
+  it('rejects invalid or empty component ids in select() and flag()', () => {
+    lab().open(s23u, 'repair', 's23u-001')
+    lab().select('battery')
+    expect(lab().selected).toBe('battery')
+    const xpBefore = useProgress.getState().xp
+
+    lab().select('bogus-id')
+    lab().select('')
+    expect(lab().selected).toBe('battery')
+    expect(useProgress.getState().xp).toBe(xpBefore)
+
+    lab().select(null)
+    expect(lab().selected).toBeNull()
+
+    lab().flag('bogus-id')
+    lab().flag('')
+    expect(lab().repair?.flagged).toEqual([])
   })
 })
