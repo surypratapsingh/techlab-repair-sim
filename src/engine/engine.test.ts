@@ -28,6 +28,30 @@ describe('content', () => {
     expect(validateDevice(d).join()).toMatch(/cites no source id that exists in the device's sources list/)
     expect(validateDevice(d).join()).toMatch(/cites unknown source/)
   })
+  it('validator rejects unsafe gltf, textureUrl, and source URLs and accepts safe ones', () => {
+    const d: Device = structuredClone(devices[0])
+    d.verification.sources.push({ id: 'bad-src', title: 'Bad', url: 'javascript:alert(1)' })
+    d.components[0].gltf = '../secret/model.gltf'
+    d.components[0].shapes[0].textureUrl = 'https://evil.example/tex.png'
+    const errs = validateDevice(d).join('\n')
+    expect(errs).toMatch(/has unsafe url/)
+    expect(errs).toMatch(/invalid gltf model path/)
+    expect(errs).toMatch(/invalid textureUrl/)
+
+    const d2: Device = structuredClone(devices[0])
+    d2.verification.sources.push({ id: 'bad-empty', title: 'Empty', url: '' })
+    d2.components[0].gltf = 'java\tscript:alert(1)'
+    d2.components[0].shapes[0].textureUrl = '../escape.png'
+    const errs2 = validateDevice(d2).join('\n')
+    expect(errs2).toMatch(/has unsafe url/)
+    expect(errs2).toMatch(/invalid gltf model path/)
+    expect(errs2).toMatch(/invalid textureUrl/)
+
+    const okDev: Device = structuredClone(devices[0])
+    okDev.components[0].gltf = 'models/test-cube.gltf'
+    okDev.components[0].shapes[0].textureUrl = 'textures/sample.jpg'
+    expect(validateDevice(okDev)).toEqual([])
+  })
 })
 
 // Tiny fixture so engine rules are tested independently of real content.
