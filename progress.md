@@ -1,6 +1,10 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-12-07 - README and handoff gaps (c44)
+- Done: README now lists the four devices, folders, handoff files and the draft-data caveat. No code touched (Gemini owns it).
+- Next: owner input on T-001, T-002, T-009, T-011 to T-013 as before.
+
 ## 2026-11-08 - H-TECH lane: missing tests
 - Done:
   - `src/store/progress.test.ts`: XP for discover, case replay, achievement unlock, course bonus (4 tests).
