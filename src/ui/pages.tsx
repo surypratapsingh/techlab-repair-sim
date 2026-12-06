@@ -7,14 +7,24 @@ import { calculateStreak, getLocalDateString, pickDailyCase } from '../game/dail
 import { COURSES } from '../game/courses'
 import { useProgress } from '../store/progress'
 
+export function errorMessage(e: unknown): string {
+  if (e instanceof Error && e.message) return e.message
+  if (typeof e === 'string' && e.trim()) return e
+  return 'Failed to load data.'
+}
+
+export function loadState<T>(p: Promise<T>): Promise<{ data?: T; error?: string }> {
+  return p.then(
+    (data) => ({ data }),
+    (e: unknown) => ({ error: errorMessage(e) }),
+  )
+}
+
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [state, setState] = useState<{ data?: T; error?: string }>({})
   useEffect(() => {
     let live = true
-    fn().then(
-      (data) => live && setState({ data }),
-      (e: Error) => live && setState({ error: e.message }),
-    )
+    loadState(fn()).then((next) => live && setState(next))
     return () => {
       live = false
     }

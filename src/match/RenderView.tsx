@@ -56,7 +56,10 @@ function canvas2d(w: number, h: number) {
 }
 
 const refs = new Map<string, Promise<Img>>()
-function loadRef(url: string): Promise<Img> {
+export function clearRefCache() {
+  refs.clear()
+}
+export function loadRef(url: string): Promise<Img> {
   if (!refs.has(url))
     refs.set(
       url,
@@ -68,7 +71,10 @@ function loadRef(url: string): Promise<Img> {
         const [c, ctx] = canvas2d(Math.round(bmp.width * k), Math.round(bmp.height * k))
         ctx.drawImage(bmp, 0, 0, c.width, c.height)
         return ctx.getImageData(0, 0, c.width, c.height)
-      })(),
+      })().catch((err) => {
+        refs.delete(url)
+        throw err
+      }),
     )
   return refs.get(url)!
 }
@@ -121,21 +127,34 @@ function Model({ device, part }: { device: Device; part?: string }) {
 export default function RenderView({ deviceId }: { deviceId: string }) {
   const [job, setJob] = useState<Job | null>(null)
   const [ready, setReady] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!ready) return
+    let active = true
+    setLoadError(null)
     window.techlabMatch = { ready: true, run: (req) => new Promise((done, fail) => setJob({ req, done, fail })) }
     // Show the published device straight away so a person can look at #/render/<device> too.
     const q = new URLSearchParams(location.hash.split('?')[1])
-    loadDevice(deviceId).then((device) =>
-      setJob((j) => j ?? { req: { device, part: q.get('part') ?? undefined, view: q.get('view') ?? 'back' }, done: () => {}, fail: console.error }),
+    loadDevice(deviceId).then(
+      (device) => {
+        if (!active) return
+        setJob((j) => j ?? { req: { device, part: q.get('part') ?? undefined, view: q.get('view') ?? 'back' }, done: () => {}, fail: console.error })
+      },
+      (err) => {
+        if (active) setLoadError(err instanceof Error ? err.message : String(err))
+      },
     )
-    return () => void delete window.techlabMatch
+    return () => {
+      active = false
+      delete window.techlabMatch
+    }
   }, [ready, deviceId])
 
   return (
     <main style={{ padding: 16 }}>
       <p className="muted">Match render (dev only): {deviceId}{job ? ` · ${job.req.part ?? 'device'} · ${job.req.view ?? 'back'}` : ''}</p>
+      {loadError && <p className="error" role="alert">{loadError}</p>}
       <div style={{ width: SIZE, height: SIZE, maxWidth: '100%', background: '#0000' }}>
         <Canvas frameloop="never" dpr={1} gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }} onCreated={() => setReady(true)}>
           <Lights />
