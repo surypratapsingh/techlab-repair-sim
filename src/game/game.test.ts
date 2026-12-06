@@ -15,3 +15,17 @@ it('penalises guesswork, swaps, violations and slowness', () => {
   expect(s).toEqual({ diagnosis: 75, repair: 75, parts: 75, time: 40, total: 68 })
   expect(scoreCase({ culprit: 'b', flagged: [], extraSwaps: 0, violations: 9, seconds: 0, targetSeconds: 1 }).repair).toBe(0)
 })
+
+it('guards against zero/negative targetSeconds and NaN inputs', () => {
+  const zeroTarget = scoreCase({ culprit: 'b', flagged: ['b'], extraSwaps: 0, violations: 0, seconds: 0, targetSeconds: 0 })
+  expect(zeroTarget.time).toBe(100)
+  expect(zeroTarget.total).toBe(100)
+
+  const negTarget = scoreCase({ culprit: 'b', flagged: ['b'], extraSwaps: 0, violations: 0, seconds: 5, targetSeconds: -10 })
+  expect(negTarget.time).toBe(40)
+  expect(negTarget.total).toBe(88)
+
+  const nanInput = scoreCase({ culprit: 'b', flagged: ['b'], extraSwaps: Number.NaN, violations: 0, seconds: 10, targetSeconds: 100 })
+  expect(nanInput.parts).toBe(0)
+  expect(Number.isNaN(nanInput.total)).toBe(false)
+})

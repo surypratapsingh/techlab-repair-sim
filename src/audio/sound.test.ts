@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isSoundEnabled, playSound, setSoundEnabled, subscribeSound, toggleSound } from './sound'
+import { isSoundEnabled, playSound, resetAudioContextForTest, setSoundEnabled, subscribeSound, toggleSound } from './sound'
 
 const store: Record<string, string> = {}
 vi.stubGlobal('localStorage', {
@@ -19,6 +19,7 @@ describe('sound synthesizer', () => {
   beforeEach(() => {
     localStorage.clear()
     setSoundEnabled(false)
+    resetAudioContextForTest()
   })
 
   afterEach(() => {
@@ -167,5 +168,53 @@ describe('sound synthesizer', () => {
     playSound('short-circuit')
     playSound('thermal-shutdown')
     playSound('achievement')
+  })
+
+  it('swallows rejected audioCtx.resume() and floors short-circuit bufferSize', async () => {
+    setSoundEnabled(true)
+    let resumeCalls = 0
+    let createdBufferLen = 0
+    const rejections: unknown[] = []
+    const onUnhandled = (reason: unknown) => rejections.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+
+    class SuspendedCtx {
+      currentTime = 0
+      destination = {}
+      state = 'suspended'
+      sampleRate = 22051 // 22051 * 0.22 = 4851.22 (non-integer without floor)
+      resume() {
+        resumeCalls++
+        return Promise.reject(new Error('autoplay blocked'))
+      }
+      createOscillator() {
+        return { type: 'sine', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} }
+      }
+      createGain() {
+        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }
+      }
+      createBuffer(_ch: number, len: number) {
+        createdBufferLen = len
+        return { getChannelData: () => new Float32Array(len) }
+      }
+      createBufferSource() {
+        return { buffer: null, connect() {}, start() {}, stop() {} }
+      }
+      createBiquadFilter() {
+        return { type: 'bandpass', frequency: { setValueAtTime() {} }, Q: { setValueAtTime() {} }, connect() {} }
+      }
+    }
+    vi.stubGlobal('window', { AudioContext: SuspendedCtx })
+
+    try {
+      playSound('short-circuit')
+      await new Promise((r) => setTimeout(r, 10))
+      expect(resumeCalls).toBe(1)
+      expect(Number.isInteger(createdBufferLen)).toBe(true)
+      expect(createdBufferLen).toBe(Math.floor(22051 * 0.22))
+      expect(rejections).toEqual([])
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
   })
 })
