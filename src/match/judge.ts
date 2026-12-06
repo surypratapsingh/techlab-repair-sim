@@ -47,11 +47,24 @@ export function objectMask(img: Img): Uint8Array {
     return m
   }
   // Background = median colour of the border pixels.
-  const border: number[][] = [[], [], []]
-  const addBorder = (i: number) => [0, 1, 2].forEach((c) => border[c].push(data[i * 4 + c]))
-  for (let x = 0; x < w; x++) (addBorder(x), addBorder((h - 1) * w + x))
-  for (let y = 0; y < h; y++) (addBorder(y * w), addBorder(y * w + w - 1))
-  const bg = border.map((v) => v.sort((a, b) => a - b)[v.length >> 1])
+  const b0: number[] = []
+  const b1: number[] = []
+  const b2: number[] = []
+  for (let x = 0; x < w; x++) {
+    const top = x * 4
+    const bot = ((h - 1) * w + x) * 4
+    b0.push(data[top], data[bot])
+    b1.push(data[top + 1], data[bot + 1])
+    b2.push(data[top + 2], data[bot + 2])
+  }
+  for (let y = 0; y < h; y++) {
+    const left = y * w * 4
+    const right = (y * w + w - 1) * 4
+    b0.push(data[left], data[right])
+    b1.push(data[left + 1], data[right + 1])
+    b2.push(data[left + 2], data[right + 2])
+  }
+  const bg = [b0, b1, b2].map((v) => v.sort((a, b) => a - b)[v.length >> 1])
   const dist = new Float32Array(n)
   const hist = new Array(256).fill(0)
   for (let i = 0; i < n; i++) {
@@ -136,29 +149,55 @@ function edgeMap(g: Grid): Float32Array {
   for (let k = 0; k < w * h; k++) L[k] = g.m[k] > 0.5 ? lum(g, k) : fill
   const at = (x: number, y: number) => L[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))]
   let e = new Float32Array(w * h)
-  for (let y = 0; y < h; y++)
+  for (let y = 0; y < h; y++) {
+    const ym1 = Math.max(0, y - 1)
+    const yp1 = Math.min(h - 1, y + 1)
     for (let x = 0; x < w; x++) {
+      const xm1 = Math.max(0, x - 1)
+      const xp1 = Math.min(w - 1, x + 1)
+      const k = y * w + x
+      const inside =
+        g.m[k] > 0.5 &&
+        g.m[y * w + xp1] > 0.5 &&
+        g.m[y * w + xm1] > 0.5 &&
+        g.m[yp1 * w + x] > 0.5 &&
+        g.m[ym1 * w + x] > 0.5
+      if (!inside) {
+        e[k] = 0
+        continue
+      }
       const gx = at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)
       const gy = at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)
-      const inside = g.m[y * w + x] > 0.5 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => (g.m[Math.min(h - 1, Math.max(0, y + dy)) * w + Math.min(w - 1, Math.max(0, x + dx))] ?? 0) > 0.5)
-      e[y * w + x] = inside ? Math.hypot(gx, gy) : 0
+      e[k] = Math.hypot(gx, gy)
     }
+  }
   for (let pass = 0; pass < 2; pass++) e = blur(e, w, h)
   return e
 }
 
 function blur(a: Float32Array, w: number, h: number, r = 2) {
-  const out = new Float32Array(w * h)
-  for (let y = 0; y < h; y++)
+  const horiz = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const row = y * w
     for (let x = 0; x < w; x++) {
-      let s = 0, n = 0
-      for (let dy = -r; dy <= r; dy++)
-        for (let dx = -r; dx <= r; dx++) {
-          const xx = x + dx, yy = y + dy
-          if (xx >= 0 && yy >= 0 && xx < w && yy < h) (s += a[yy * w + xx]), n++
-        }
-      out[y * w + x] = s / n
+      let s = 0
+      const x0 = Math.max(0, x - r)
+      const x1 = Math.min(w - 1, x + r)
+      for (let xx = x0; xx <= x1; xx++) s += a[row + xx]
+      horiz[row + x] = s / (x1 - x0 + 1)
     }
+  }
+  const out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r)
+    const y1 = Math.min(h - 1, y + r)
+    const count = y1 - y0 + 1
+    for (let x = 0; x < w; x++) {
+      let s = 0
+      for (let yy = y0; yy <= y1; yy++) s += horiz[yy * w + x]
+      out[y * w + x] = s / count
+    }
+  }
   return out
 }
 
@@ -237,8 +276,19 @@ export function judge(ref: Img, render: Img): MatchReport & { overlay: Img } {
       for (let y = Math.floor((cy * h) / COLOR_CELLS); y < Math.floor(((cy + 1) * h) / COLOR_CELLS); y++)
         for (let x = Math.floor((cx * w) / COLOR_CELLS); x < Math.floor(((cx + 1) * w) / COLOR_CELLS); x++) {
           const k = y * w + x
-          if (A.m[k] > 0.5) (na++, [0, 1, 2].forEach((c) => (sa[c] += A.rgb[k * 3 + c])))
-          if (B.m[k] > 0.5) (nb++, [0, 1, 2].forEach((c) => (sb[c] += Math.min(1, B.rgb[k * 3 + c] * gain))))
+          const k3 = k * 3
+          if (A.m[k] > 0.5) {
+            na++
+            sa[0] += A.rgb[k3]
+            sa[1] += A.rgb[k3 + 1]
+            sa[2] += A.rgb[k3 + 2]
+          }
+          if (B.m[k] > 0.5) {
+            nb++
+            sb[0] += Math.min(1, B.rgb[k3] * gain)
+            sb[1] += Math.min(1, B.rgb[k3 + 1] * gain)
+            sb[2] += Math.min(1, B.rgb[k3 + 2] * gain)
+          }
         }
       const area = (w / COLOR_CELLS) * (h / COLOR_CELLS)
       if (na < area * 0.3 || nb < area * 0.3) continue

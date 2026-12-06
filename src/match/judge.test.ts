@@ -47,4 +47,14 @@ describe('Match Score Judge', () => {
     expect(r.sub.color).toBeLessThan(0.7)
     expect(r.regions[0].hints.join(' ')).toMatch(/darker|colour/)
   })
+
+  it('returns zero score with clear hint when reference or render is empty', () => {
+    const emptyRef = judge(draw([], true), draw([body], true))
+    expect(emptyRef.score).toBe(0)
+    expect(emptyRef.regions[0].hints).toEqual(['no object found in the reference photo'])
+
+    const emptyRen = judge(draw([body], false), draw([], true))
+    expect(emptyRen.score).toBe(0)
+    expect(emptyRen.regions[0].hints).toEqual(['render is empty'])
+  })
 })
